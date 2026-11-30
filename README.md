@@ -3,6 +3,8 @@
 Companion repository for the **5G IPRAN SR-MPLS Lab Build** series on
 [The Packet Path With Partha](https://www.youtube.com/@ThePacketPathWithPartha).
 
+▶ **[Watch the series playlist](https://www.youtube.com/playlist?list=PLZtTp5hBoQfQ)**
+
 Twelve labs that build a 5G transport network from bare routers to a working,
 monitored, end-to-end service — every command typed on screen with real output,
 in a lab you can rebuild yourself in EVE-NG.
