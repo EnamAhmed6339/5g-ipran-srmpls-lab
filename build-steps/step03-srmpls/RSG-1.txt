@@ -1,0 +1,70 @@
+! ===================================================================
+! STEP 3 - SR-MPLS                          node: RSG-1
+! role: RSG   loopback: 10.255.0.5
+! prefix-SID index 5  ->  label 16005
+! ===================================================================
+! Segment routing replaces LDP: the label for a destination is derived
+! from the SRGB base plus that node's index, so it is the same on every
+! router and can be worked out by hand.
+!
+! THIS STEP HAS TWO COMMITS AND THE ORDER MATTERS. OcNOS validates the
+! whole candidate at commit, and the IS-IS SR validator runs before a
+! segment-routing block made in the SAME transaction is visible to it.
+! The global block must therefore be committed on its own first.
+!
+enable
+configure terminal
+!
+! --- COMMIT 1 of 2: the label blocks
+!     SRGB is the shared, domain-wide range every router agrees on.
+!     SRLB is local-only, used for adjacency SIDs.
+segment-routing
+ global block 16000 23999
+ local block 24000 24999
+ mpls sr-prefer
+ exit
+!
+commit
+!
+! --- COMMIT 2 of 2: turn SR on inside IS-IS and hand out the SIDs
+!     MPLS-TE must be enabled at level-2 first or 'segment-routing mpls'
+!     is rejected outright.
+router isis 1
+ mpls traffic-eng level-2
+ mpls traffic-eng router-id 10.255.0.5
+ segment-routing mpls
+ exit
+!
+! --- the prefix-SID for this router. Index 5 on the SRGB base 16000
+!     gives label 16005, which every other router will use to reach 10.255.0.5.
+interface lo
+ prefix-sid index 5
+ exit
+!
+! --- allow MPLS forwarding on each core link
+!     eth1 -> ASG-1
+interface eth1
+ label-switching
+ exit
+!     eth2 -> ASG-2
+interface eth2
+ label-switching
+ exit
+!     eth3 -> RSG-2
+interface eth3
+ label-switching
+ exit
+!
+commit
+!
+end
+write memory
+!
+! --- verify (expected results in MANUAL.html)
+show isis segment-routing state
+show isis segment-routing capability
+show isis segment-routing label detail
+show mpls ftn-table
+! CSG-1 is not a direct neighbour, so reaching 10.255.0.1 means a real
+! label-switched path with an imposed label of 16001:
+ping ip 10.255.0.1 source 10.255.0.5

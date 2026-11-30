@@ -1,0 +1,42 @@
+! ===================================================================
+! STEP 10 - CE ROUTING                      node: RSG-1
+! role: RSG   loopback: 10.255.0.5
+! eBGP to UPF-5GC on: N3 (5G-N3), N6 (INET-N6)
+! ===================================================================
+! The IPRAN side of the CE handoff. The attachment circuits were
+! configured on day 7 and have been sitting idle since - today the
+! far end starts speaking BGP.
+!
+! One session per VRF. The N3 session lives in 5G-N3 and the N6
+! session in INET-N6, and neither can see the other's routes: that
+! separation is the whole reason the VRFs exist.
+!
+enable
+configure terminal
+!
+router bgp 65000
+! --- N3 plane, on eth6 (5G-N3)
+ address-family ipv4 vrf 5G-N3
+  neighbor 10.30.1.2 remote-as 65200
+  neighbor 10.30.1.2 description UPF-5GC N3 plane
+  neighbor 10.30.1.2 activate
+  exit-address-family
+!
+! --- N6 plane, on eth9 (INET-N6)
+ address-family ipv4 vrf INET-N6
+  neighbor 10.60.1.2 remote-as 65200
+  neighbor 10.60.1.2 description UPF-5GC N6 plane
+  neighbor 10.60.1.2 activate
+  exit-address-family
+!
+ exit
+!
+commit
+!
+end
+write memory
+!
+! --- verify (expected results in MANUAL.html)
+! the UPF's anchors should now appear in the right VRF, and only there:
+show ip route vrf 5G-N3
+show ip route vrf INET-N6

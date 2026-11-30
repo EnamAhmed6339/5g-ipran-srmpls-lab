@@ -1,0 +1,89 @@
+In this lab we turn on SR-MPLS on all six OcNOS routers of the 5G IPRAN lab, using two commits per router, and then prove it with segment routing state, labels, the FTN table and loopback pings. Every step is typed on screen with real output, so you can repeat it in your own EVE-NG lab.
+
+What you will learn
+- How segment routing carries labels inside IS-IS, with no LDP or RSVP
+- SRGB 16000-23999 and SRLB 24000-24999, and why the SRGB is the same on every router
+- The prefix-SID as an index: label = 16000 + index
+- Why the label blocks and IS-IS segment routing need two separate commits on this OcNOS image
+- Why every core link needs label-switching
+- How to read the state, capability, label detail and FTN table outputs
+
+Lab context
+This series builds a 5G IPRAN SR-MPLS lab: 12 nodes in EVE-NG with OcNOS routers, Huawei NE40E core routers and Linux hosts. Nine core links carry IS-IS and SR-MPLS. The scenario, topology and numbering plan are in the Lab Introduction video.
+
+Prerequisites
+Lab 1 and Lab 2 complete: core links and loopbacks addressed (10.255.0.1 to 10.255.0.6) and IS-IS Level-2 adjacencies up, so every loopback is reachable by IP. No segment routing configured yet.
+
+Step by step
+1. CSG-1: commit 1 sets global block 16000 23999, local block 24000 24999 and mpls sr-prefer.
+2. CSG-1: commit 2 enables MPLS-TE at level 2, sets the router-id, turns on segment-routing mpls, adds prefix-sid index 1 on lo and label-switching on the core links.
+3. Save with write memory and verify with the state, capability and label commands.
+4. CSG-2: the same two commits with prefix-sid index 2.
+5. ASG-1 and ASG-2: index 3 and 4, label-switching on four links each.
+6. RSG-1 and RSG-2: index 5 and 6, label-switching on three links each.
+7. Check the FTN table: remote loopbacks installed by ISIS-SR.
+8. Ping a remote loopback from every router (separate take).
+
+Key commands
+CSG-1, all six routers are the same except index, router-id and links:
+segment-routing
+ global block 16000 23999
+ local block 24000 24999
+ mpls sr-prefer
+router isis 1
+ mpls traffic-eng level-2
+ mpls traffic-eng router-id 10.255.0.1
+ segment-routing mpls
+interface lo
+ prefix-sid index 1
+interface eth2
+ label-switching
+write memory
+show isis segment-routing state
+show isis segment-routing capability
+show isis segment-routing label detail
+show mpls ftn-table
+ping ip 10.255.0.4 source 10.255.0.1
+
+What good looks like
+- State: SR_ENABLED, SRGB Start 16000, SRGB Range 8000, Operational state enabled
+- Capability: SID's Range 16000 - 23999, SRLB 24000 - 24999, Algorithm0
+- Label detail: 10.255.0.1/32 In-Label 16001, 10.255.0.2/32 16002, and so on
+- FTN table: State Installed, Owner ISIS-SR, distance 115
+- Pings: 8 transmitted, 8 received, 0% packet loss from every router
+
+Common problems
+- One combined commit fails: commit the segment-routing block first, alone.
+- segment-routing mpls is refused without mpls traffic-eng level-2 and the router-id.
+- A missing label-switching keeps IS-IS and IP healthy but drops labelled packets.
+- Pinging too soon after the last commit can fail while forwarding tables fill. Wait a few minutes and test again.
+- Reusing a prefix-SID index makes two routers claim one label.
+
+Chapters
+00:00 Introduction and outcomes
+00:51 Where the lab stands
+01:39 Concepts you need
+02:52 What you will see on screen
+03:40 How to follow along
+04:24 CSG-1: Config: label blocks, IS-IS SR, prefix-SID 1
+06:58 CSG-2: Config: label blocks, IS-IS SR, prefix-SID 2
+09:58 ASG-1: Config: label blocks, IS-IS SR, prefix-SID 3
+13:31 ASG-2: Config: label blocks, IS-IS SR, prefix-SID 4
+16:54 RSG-1: Config: label blocks, IS-IS SR, prefix-SID 5
+20:10 RSG-2: Config: label blocks, IS-IS SR, prefix-SID 6
+23:52 CSG-1: Ping ASG-2 loopback 10.255.0.4
+24:12 CSG-2: Ping ASG-1 loopback 10.255.0.3
+24:32 ASG-1: Ping CSG-2 loopback 10.255.0.2
+24:52 ASG-2: Ping CSG-1 loopback 10.255.0.1
+25:12 RSG-1: Ping CSG-1 loopback 10.255.0.1
+25:32 RSG-2: Ping CSG-1 loopback 10.255.0.1
+25:51 Proof: what good looks like
+26:59 Recap and check
+
+Full command pack: (see the Command Pack on the channel's GitHub repository)
+Series playlist: (add the playlist link after creating it)
+Channel: https://www.youtube.com/@ThePacketPathWithPartha
+Subscribe: https://www.youtube.com/@ThePacketPathWithPartha?sub_confirmation=1
+Facebook: https://www.facebook.com/ThePacketPathWithPartha
+
+#SegmentRouting #SRMPLS #OcNOS

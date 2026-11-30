@@ -1,0 +1,72 @@
+! ===================================================================
+! STEP 1 - interfaces and addressing        node: ASG-1
+! role: ASG   loopback: 10.255.0.3   OOB: 192.168.146.13
+! ===================================================================
+! OcNOS is transactional: nothing takes effect until 'commit'.
+! If you make a mistake before committing, use 'abort transaction'.
+! 'commit' writes the RUNNING config only - 'write memory' at the
+! end is what survives a node restart.
+!
+enable
+configure terminal
+!
+! --- identity
+hostname ASG-1
+!
+! --- out-of-band management (this is what restores SSH access)
+interface eth0
+ description OOB-DCN to Management Cloud (NETCONF/gNMI/SSH)
+ ip address 192.168.146.13/24
+ exit
+!
+! --- router loopback: the SR node identifier and BGP source.
+!     'secondary' is required - lo already carries 127.0.0.1/8.
+interface lo
+ ip address 10.255.0.3/32 secondary
+ exit
+!
+! --- SR-MPLS core links
+!     MTU 8950 is mandatory, not cosmetic: the EVE-NG bridges are
+!     9000 and IS-IS pads its hellos to the interface MTU, so any
+!     larger value kills the adjacency in step 2 with no error.
+interface eth1
+ description SR core link to CSG-1 (eth2)
+ ip address 10.0.13.1/30
+ mtu 8950
+ no shutdown
+ exit
+interface eth2
+ description SR core link to ASG-2 (eth2)
+ ip address 10.0.34.1/30
+ mtu 8950
+ no shutdown
+ exit
+interface eth3
+ description SR core link to RSG-1 (eth1)
+ ip address 10.0.35.1/30
+ mtu 8950
+ no shutdown
+ exit
+interface eth4
+ description SR core link to RSG-2 (eth1)
+ ip address 10.0.36.1/30
+ mtu 8950
+ no shutdown
+ exit
+!
+commit
+!
+! --- persist, then confirm
+end
+write memory
+!
+! --- verify (expected results are in MANUAL.html)
+show ip interface brief
+show interface eth1
+show interface eth2
+show interface eth3
+show interface eth4
+ping ip 10.0.13.2 source 10.0.13.1
+ping ip 10.0.34.2 source 10.0.34.1
+ping ip 10.0.35.2 source 10.0.35.1
+ping ip 10.0.36.2 source 10.0.36.1

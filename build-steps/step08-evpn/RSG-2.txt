@@ -1,0 +1,17 @@
+! ===================================================================
+! STEP 8 - EVPN SERVICES                    node: RSG-2
+! role: RSG   loopback: 10.255.0.6
+! ===================================================================
+! NO EVPN CONFIGURATION ON THIS ROUTER.
+!
+! RSG-2 is a PE and holds L3VPN services from day 7, but it is not a
+! member of either Ethernet service: the E-LAN spans CSG-1, CSG-2 and
+! RSG-1, and the E-Line joins the two cell sites only.
+!
+! A PE only carries the services it is actually attached to. There is
+! no such thing as configuring a VPN 'everywhere just in case' - the
+! route target is what decides membership, and this router does not
+! import these.
+!
+enable
+show evpn mpls

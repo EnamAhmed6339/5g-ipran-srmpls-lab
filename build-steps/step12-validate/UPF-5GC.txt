@@ -1,0 +1,18 @@
+# ===================================================================
+# STEP 12 - SERVICE TESTS                   node: UPF-5GC
+# ===================================================================
+# The UPF is the customer edge of the 5G core: it speaks eBGP to
+# both RSGs on both planes, and it is the only node here that
+# reaches the internet.
+#
+# --- all four eBGP sessions, AS 65200 to AS 65000.
+vtysh -c 'show bgp summary' | head -14
+#
+# --- N6 breakout to the Huawei core over the Option-A handoff.
+#     Two cores, two paths; losing one costs capacity, not service.
+ping -c3 -W2 203.0.113.1 && echo N6-CORE1-PASS || echo N6-CORE1-FAIL
+ping -c3 -W2 203.0.113.2 && echo N6-CORE2-PASS || echo N6-CORE2-FAIL
+#
+# --- and back up the user plane to a radio site, the full length
+#     of the network in one command.
+ping -c3 -W2 10.20.1.2 && echo N3-TO-GNB1-PASS || echo N3-TO-GNB1-FAIL

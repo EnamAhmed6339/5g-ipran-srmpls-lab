@@ -1,0 +1,78 @@
+```
+TI-LFA fast reroute on six OcNOS routers: every prefix gets a backup path computed before a link fails. We type three IS-IS lines on each router and prove the result in the FTN table.
+
+WHAT YOU WILL LEARN
+- Why fast reroute exists and why IS-IS reconvergence alone is slow for a 5G RAN
+- How TI-LFA builds a repair as a label stack through P and Q nodes
+- What per-prefix "all" and microloop avoidance each do, and how they differ
+- How to read show isis tilfa pq, show isis lfa-debug and show mpls ftn-table
+- How to check that a backup leaves by a different interface from the primary
+
+LAB CONTEXT
+This is day 4 of the 5G IPRAN SR-MPLS lab build: a 12-node transport network in EVE-NG with OcNOS routers, Huawei NE40E core routers and Linux hosts. The topology, numbering and plan are in the Lab Introduction video. This video covers the six OcNOS routers CSG-1, CSG-2, ASG-1, ASG-2, RSG-1 and RSG-2.
+
+PREREQUISITES
+Lab Day 3 complete: segment routing enabled on all six routers (SRGB 16000-23999, SRLB 24000-24999), prefix-SIDs on the loopbacks, and show mpls ftn-table listing primary entries only.
+
+STEP BY STEP
+1. CSG-1: enter router isis 1 and add the three fast reroute lines.
+2. CSG-1: exit, commit, end, write memory, so the change is applied and saved.
+3. CSG-1: run show isis tilfa pq, show isis lfa-debug and show mpls ftn-table.
+4. CSG-2: repeat the identical block and the same three checks.
+5. ASG-1: repeat. It has four core links, so it has more candidate backups.
+6. ASG-2: repeat the block, commit and write memory.
+7. RSG-1: repeat. Some tilfa pq entries print No PQ Node found for node protection.
+8. RSG-2: repeat, then read the final FTN table.
+9. On every router compare the backup interface with the primary interface.
+
+KEY COMMANDS (same on all six routers)
+router isis 1
+ fast-reroute ti-lfa level-2 proto ipv4
+ fast-reroute per-prefix level-2 proto ipv4 all
+ microloop-avoidance segment-routing level-2 proto ipv4
+ exit
+commit
+end
+write memory
+show isis tilfa pq
+show isis lfa-debug
+show mpls ftn-table
+
+WHAT GOOD LOOKS LIKE
+- write memory prints Building configuration... then [OK]
+- CSG-1: 10.255.0.3/32 primary out eth2, Backup Cross connect out eth3 with label 16003
+- ASG-1: 10.255.0.6/32 primary out eth4, backups out eth2 and eth3 with label 16006
+- RSG-2: 10.255.0.4/32 primary eth2, backup eth3; State Active, Oper Status Up
+- Every backup leaves by a different interface from its primary
+
+COMMON PROBLEMS
+- No backups in the FTN table: check show isis segment-routing state still says SR_ENABLED.
+- Day 3 text in the scrollback looks like output: today's result contains Backup Cross connect.
+- show isis fast-reroute does not exist on this image; use the FTN table as the proof.
+- Microloop avoidance shows nothing on a stable network. That is expected.
+- No link is broken here; measuring switchover time is part of the final validation lab.
+
+Chapters
+00:00 Introduction and outcomes
+00:46 Where the lab stands
+01:24 Concepts you need
+02:34 What you will see on screen
+03:15 How to follow along
+03:49 CSG-1: Day 3 baseline: SR enabled, primary-only FTN
+05:09 CSG-2: Config: same three lines; commit; write memory
+06:18 ASG-1: Config: same block on a four-link router
+07:28 ASG-2: Config: same block; write memory OK
+08:36 RSG-1: Config: same block on a three-link router
+09:46 RSG-2: Config: last router; commit; write memory
+11:00 Proof: what good looks like
+12:06 Recap and check
+
+Full command pack: (see the Command Pack on the channel's GitHub repository)
+Series playlist: (add the playlist link after creating it)
+
+Channel: https://www.youtube.com/@ThePacketPathWithPartha
+Subscribe: https://www.youtube.com/@ThePacketPathWithPartha?sub_confirmation=1
+Facebook: https://www.facebook.com/ThePacketPathWithPartha
+
+#TILFA #SRMPLS #OcNOS
+```

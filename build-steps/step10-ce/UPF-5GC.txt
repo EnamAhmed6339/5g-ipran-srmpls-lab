@@ -1,0 +1,98 @@
+! ===================================================================
+! STEP 10 - CE ROUTING                      node: UPF-5GC
+! platform: Ubuntu + FRRouting 8.4          AS 65200
+! ===================================================================
+! The last edge. Day 7 built the attachment circuits on the RSGs and
+! day 9 gave the IPRAN a way out; nothing has been talking on the
+! customer end of those circuits until now.
+!
+! The UPF is a CE router, dual-homed to BOTH RSGs on BOTH planes:
+!   N3 - the 5G user plane, GTP-U between the gNodeBs and here
+!   N6 - the internet breakout, which reaches the cores from day 9
+!
+! Four eBGP sessions, AS 65200 to AS 65000. Because both RSGs advertise
+! the same anchors, the UPF ends up with equal-cost paths into the
+! IPRAN - lose one RSG and the other plane carries on.
+!
+! This is a Linux box: no 'enable', no 'commit'. Addresses are set with
+! 'ip addr', and routing is configured in vtysh - which looks like a
+! router CLI bolted onto a shell, because that is what it is.
+!
+! --- service anchors on the loopback. FRR advertises these, and they
+!     have to exist for anything to actually answer on them.
+!     10.30.255.1/32 - N3 user-plane anchor (GTP-U endpoint)
+ip addr add 10.30.255.1/32 dev lo
+!     10.5.5.5/32 - N3 service address behind the UPF
+ip addr add 10.5.5.5/32 dev lo
+!     10.60.255.1/32 - N6 breakout anchor
+ip addr add 10.60.255.1/32 dev lo
+!
+! --- confirm the circuits toward both RSGs are up before configuring
+!     anything on top of them
+ip -brief addr show
+!
+! --- now into FRR. vtysh is the router CLI; its prompts end in '#'
+!     just like the shell's, which is worth knowing when you are
+!     reading a transcript.
+vtysh
+configure terminal
+!
+router bgp 65200
+ bgp router-id 10.30.255.1
+! --- FRR 8 refuses to advertise anything over eBGP without an explicit
+!     policy. That is the correct default and wrong for a lab, so it is
+!     turned off here deliberately rather than by accident.
+ no bgp ebgp-requires-policy
+! --- allow 'network' to advertise a prefix before its route appears in
+!     the RIB. The loopbacks above make this unnecessary; it stays so
+!     the order of operations cannot bite.
+ no bgp network import-check
+!
+!     RSG-1 on the N3 plane (its VRF 5G-N3)
+ neighbor 10.30.1.1 remote-as 65000
+ neighbor 10.30.1.1 description RSG-1 N3 (VRF 5G-N3)
+!     RSG-1 on the N6 plane (its VRF INET-N6)
+ neighbor 10.60.1.1 remote-as 65000
+ neighbor 10.60.1.1 description RSG-1 N6 (VRF INET-N6)
+!     RSG-2 on the N3 plane (its VRF 5G-N3)
+ neighbor 10.30.2.1 remote-as 65000
+ neighbor 10.30.2.1 description RSG-2 N3 (VRF 5G-N3)
+!     RSG-2 on the N6 plane (its VRF INET-N6)
+ neighbor 10.60.2.1 remote-as 65000
+ neighbor 10.60.2.1 description RSG-2 N6 (VRF INET-N6)
+!
+ address-family ipv4 unicast
+  network 10.30.255.1/32
+  network 10.5.5.5/32
+  network 10.60.255.1/32
+!
+!  --- keep the planes apart. Without these route-maps the UPF would
+!      advertise its N6 anchor into the N3 VRF and vice versa, quietly
+!      joining two networks that are meant to be separate. The prefix
+!      lists below decide what each plane is allowed to hear.
+  neighbor 10.30.1.1 route-map N3-OUT out
+  neighbor 10.60.1.1 route-map N6-OUT out
+  neighbor 10.30.2.1 route-map N3-OUT out
+  neighbor 10.60.2.1 route-map N6-OUT out
+  exit-address-family
+ exit
+!
+ip prefix-list PL-N3 seq 5 permit 10.30.255.1/32
+ip prefix-list PL-N3 seq 10 permit 10.5.5.5/32
+ip prefix-list PL-N6 seq 5 permit 10.60.255.1/32
+!
+route-map N3-OUT permit 10
+ match ip address prefix-list PL-N3
+ exit
+route-map N6-OUT permit 10
+ match ip address prefix-list PL-N6
+ exit
+!
+end
+! --- FRR writes its own config file; no 'commit' on this platform.
+write memory
+exit
+!
+! --- verify (expected results in MANUAL.html)
+vtysh -c "show bgp summary"
+vtysh -c "show ip route bgp"

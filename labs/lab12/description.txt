@@ -1,0 +1,87 @@
+We finish the 5G IPRAN lab by configuring nothing. We read six OcNOS routers bottom-up, then run twelve ping tests from the endpoints. Eight pass, four fail, and one iBGP session stuck in Connect explains two of the failures.
+
+What you will learn
+- Why you read the underlay, segment routing, BGP and VRFs in that order
+- How to read show isis topology, show mpls forwarding-table and show ip bgp vpnv4 all summary
+- How to spot a session that never formed (Connect, Up/Down never) and a VRF that has heard from nobody
+- How to test services from the endpoint with ping and a TTL hop sweep when there is no traceroute
+- How to match a Destination Net Unreachable message to the router that sent it
+
+Lab context
+This is day 12 of a 12-video build of a 5G IPRAN SR-MPLS lab: 12 nodes in EVE-NG running OcNOS, NE40E and Linux. The scenario, topology, numbering plan and image limits are in the Lab Introduction video, so they are not repeated here.
+
+Prerequisites
+Lab Day 11 complete: telemetry running, all twelve nodes booted, console tabs open. Nothing is configured in this video; every router command is a read.
+
+Step by step
+1. CSG-1: login, enable, then IS-IS topology, SR state, MPLS table, VPNv4 summary, three VRFs, EVPN and the telemetry filter.
+2. CSG-2: the same reads. The iBGP session to RSG-1 is in Connect, and the VRFs lack RSG-1 routes.
+3. ASG-1 and ASG-2: transit routers. Same underlay reads, no BGP configured.
+4. RSG-1: the same reads from the other side. CSG-2 is in Connect.
+5. RSG-2: three sessions up; the 5G-OM and 5G-SYNC VRFs do not exist and EVPN is not enabled.
+6. UPF-5GC: four eBGP sessions, then pings to both cores and to gNB-1.
+7. gNB-1 and gNB-2: N3, SYNC, E-LAN and E-Line pings. gNB-2 SYNC fails.
+8. NMS: ipran_up, the Prometheus sum, NETCONF, then the OAM pings. gNB-2 OAM fails.
+
+Key commands
+Routers (CSG-1, CSG-2, RSG-1, RSG-2):
+show isis topology
+show isis segment-routing state
+show mpls forwarding-table
+show ip bgp vpnv4 all summary
+show ip route vrf 5G-SYNC
+show evpn mpls
+show running-config | include telemetry|port 9339
+ASG-1 and ASG-2:
+show running-config | include router bgp
+Endpoints:
+ping -c3 -W2 10.30.255.1 && echo N3-ANCHOR-PASS || echo N3-ANCHOR-FAIL  (gNB-1, gNB-2)
+ping -c3 -W2 10.23.255.1 && echo SYNC-PASS || echo SYNC-FAIL  (gNB-2)
+ip route get 10.23.255.1  (gNB-2)
+ping -c3 -W2 10.21.2.2 && echo OAM-GNB2-PASS || echo OAM-GNB2-FAIL  (NMS)
+python3 /opt/netconf_test.py  (NMS)
+
+What good looks like
+- CSG-1 VPNv4 summary: three Established sessions.
+- CSG-2 VPNv4 summary: 10.255.0.5 in Connect, Up/Down never, two Established sessions.
+- gNB-1 and gNB-2 reach 10.30.255.1 (N3-ANCHOR-PASS); UPF-5GC reaches both cores and gNB-1.
+- gNB-2 SYNC: Destination Net Unreachable from 10.23.2.1. NMS to gNB-2 OAM: Destination Net Unreachable from 10.50.0.1.
+- E-LAN and E-Line pings from gNB-1: 100% loss.
+- ipran_up is 1 for six routers, sum is 6, NETCONF OK with ipi-models=267.
+
+Common problems
+- Output pages or wraps: run terminal length 0 and terminal width 511 first.
+- show evpn mac all does not exist on this image; use show evpn mpls.
+- A VRF with only connected routes has heard from nobody; check the VPNv4 summary.
+- There is no traceroute on the Linux nodes; walk the TTL with ping -t.
+
+Chapters
+00:00 Introduction and outcomes
+00:51 Where the lab stands
+01:26 Concepts you need
+02:23 What you will see on screen
+03:10 How to follow along
+03:56 CSG-1: Login and full running-config view
+05:43 CSG-2: Login; IS-IS, SR state, MPLS table
+07:19 ASG-1: Login; IS-IS, SR, MPLS table; no BGP; telemetry
+08:25 ASG-2: Login; IS-IS, SR, MPLS table; no BGP; telemetry
+09:31 RSG-1: IS-IS topology, SR state, MPLS table
+10:52 RSG-2: IS-IS topology, SR state, MPLS table
+12:14 UPF-5GC: Banner and eBGP summary (first pass)
+13:57 gNB-1: Comments and TTL hop sweep (first pass)
+16:51 gNB-2: Comments, route get, hop loop (first pass)
+19:23 NMS: ipran_up, Prometheus, NETCONF (first pass)
+22:14 UPF-5GC: Service tests: N6 pings and N3 ping to gNB-1
+23:13 gNB-1: N3 and SYNC pass; E-LAN and E-Line fail
+25:25 NMS: OAM pings: gNB-1 passes, gNB-2 fails
+26:08 Proof: what good looks like
+27:10 Recap and check
+
+Full command pack: (see the Command Pack on the channel's GitHub repository)
+Series playlist: (add the playlist link after creating it)
+
+Channel: https://www.youtube.com/@ThePacketPathWithPartha
+Subscribe: https://www.youtube.com/@ThePacketPathWithPartha?sub_confirmation=1
+Facebook: https://www.facebook.com/ThePacketPathWithPartha
+
+#OcNOS #5GIPRAN #SRMPLS

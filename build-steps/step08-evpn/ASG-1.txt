@@ -1,0 +1,13 @@
+! ===================================================================
+! STEP 8 - EVPN SERVICES                    node: ASG-1
+! role: ASG   loopback: 10.255.0.3
+! ===================================================================
+! NO EVPN CONFIGURATION ON THIS ROUTER.
+!
+! ASG-1 is a P router. Ethernet services change nothing here for
+! exactly the reason day 6 and day 7 did not: it forwards on labels
+! and holds no service state of any kind - not an IP VPN route, and
+! not a MAC address either.
+!
+enable
+show evpn mpls

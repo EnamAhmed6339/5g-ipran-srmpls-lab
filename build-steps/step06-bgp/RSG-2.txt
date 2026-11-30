@@ -1,0 +1,87 @@
+! ===================================================================
+! STEP 6 - BGP OVERLAY (VPNv4 + EVPN)       node: RSG-2
+! role: RSG   loopback: 10.255.0.6   AS 65000
+! iBGP peers: CSG-1, CSG-2, RSG-1
+! ===================================================================
+! Days 2-5 built the UNDERLAY: a labelled, protected, multi-plane
+! transport network. Nothing in it knows what a customer or a service
+! is - it only knows how to carry a labelled packet to a loopback.
+!
+! Today adds the OVERLAY: BGP sessions between the four PEs that will
+! carry service routes. The separation is the point of the architecture:
+!   * the underlay scales with the number of ROUTERS;
+!   * the overlay scales with the number of SERVICES;
+!   * and the transit routers - ASG-1 and ASG-2 - hold neither. They
+!     forward on labels alone and never see a VPN route.
+!
+! Two address families on the same sessions:
+!   vpnv4 unicast - the L3VPN routes that arrive on day 7
+!   l2vpn evpn    - the Ethernet services that arrive on day 8
+! Both are configured now so the sessions are already up and idle when
+! the services are switched on.
+!
+enable
+configure terminal
+!
+router bgp 65000
+! --- the router-id is pinned to the loopback rather than left to be
+!     auto-selected, so it is stable across interface changes.
+ bgp router-id 10.255.0.6
+!
+! --- the three iBGP peerings. Same AS on both ends: iBGP carries the
+!     service routes, the IGP underneath carries reachability to the
+!     peers themselves.
+!     peer CSG-1 (CSG)
+ neighbor 10.255.0.1 remote-as 65000
+ neighbor 10.255.0.1 description iBGP to CSG-1
+!     Pin the source to this node's own loopback ADDRESS.
+!     'update-source lo' uses the interface's PRIMARY address, which
+!     on OcNOS is 127.0.0.1 - the session then sits in Idle forever
+!     with nothing in the logs to say why.
+ neighbor 10.255.0.1 update-source 10.255.0.6
+!     peer CSG-2 (CSG)
+ neighbor 10.255.0.2 remote-as 65000
+ neighbor 10.255.0.2 description iBGP to CSG-2
+!     Pin the source to this node's own loopback ADDRESS.
+!     'update-source lo' uses the interface's PRIMARY address, which
+!     on OcNOS is 127.0.0.1 - the session then sits in Idle forever
+!     with nothing in the logs to say why.
+ neighbor 10.255.0.2 update-source 10.255.0.6
+!     peer RSG-1 (RSG)
+ neighbor 10.255.0.5 remote-as 65000
+ neighbor 10.255.0.5 description iBGP to RSG-1
+!     Pin the source to this node's own loopback ADDRESS.
+!     'update-source lo' uses the interface's PRIMARY address, which
+!     on OcNOS is 127.0.0.1 - the session then sits in Idle forever
+!     with nothing in the logs to say why.
+ neighbor 10.255.0.5 update-source 10.255.0.6
+!
+! --- activate every peer in the vpnv4 unicast address family.
+!     A neighbour that is configured but not activated in an address
+!     family will not exchange a single route of that type.
+ address-family vpnv4 unicast
+  neighbor 10.255.0.1 activate
+  neighbor 10.255.0.2 activate
+  neighbor 10.255.0.5 activate
+  exit-address-family
+!
+! --- activate every peer in the l2vpn evpn address family.
+!     A neighbour that is configured but not activated in an address
+!     family will not exchange a single route of that type.
+ address-family l2vpn evpn
+  neighbor 10.255.0.1 activate
+  neighbor 10.255.0.2 activate
+  neighbor 10.255.0.5 activate
+  exit-address-family
+!
+ exit
+!
+commit
+!
+end
+write memory
+!
+! --- verify (expected results in MANUAL.html)
+! three peers, both families, all Established:
+show ip bgp vpnv4 all summary
+show bgp l2vpn evpn summary

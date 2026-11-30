@@ -1,0 +1,82 @@
+```
+In this lab we build the BGP overlay for the 5G IPRAN SR-MPLS network: an iBGP full mesh between the four PE routers, carrying both vpnv4 unicast and l2vpn evpn. The two transit routers stay free of BGP, and we prove it.
+
+What you will learn
+- Why services run in a BGP overlay on top of the SR-MPLS underlay
+- Why four PEs need six iBGP sessions in a full mesh
+- How to peer loopback to loopback with update-source set to the loopback address
+- How to activate each neighbour in vpnv4 unicast and l2vpn evpn
+- How to read the two BGP summary commands, and why zero prefixes is correct today
+
+Lab context
+This is Day 6 of a 12-video build of a 5G IPRAN SR-MPLS lab: 12 nodes in EVE-NG, running OcNOS, Huawei NE40E and Linux. The topology, numbering plan and the 12-step roadmap are explained in the Lab Introduction video.
+
+Prerequisites
+Lab Day 5 complete: IS-IS Level-2 with SR-MPLS, TI-LFA and flex-algo on CSG-1, CSG-2, ASG-1, ASG-2, RSG-1 and RSG-2, with loopbacks 10.255.0.1 to 10.255.0.6 reachable. No BGP configured yet.
+
+Step by step
+1. On CSG-1, check the running configuration, then create router bgp 65000 with the router-id on the loopback.
+2. Add three iBGP neighbours (10.255.0.2, .5, .6) with remote-as 65000, a description and update-source set to 10.255.0.1.
+3. Activate the three neighbours in address-family vpnv4 unicast and in address-family l2vpn evpn.
+4. commit, end, write memory. Wait for Building configuration and OK.
+5. Repeat the same block on CSG-2 with router-id 10.255.0.2 and peers .1, .5, .6.
+6. On ASG-1 and ASG-2, run show running-config | include router bgp. The output is empty: they are pure transit routers.
+7. Repeat the block on RSG-1 (router-id 10.255.0.5, peers .1, .2, .6) and RSG-2 (router-id 10.255.0.6, peers .1, .2, .5).
+8. Verify last, on each PE, with the two summary commands. Sessions need both ends configured.
+
+Key commands
+CSG-1: configure terminal
+CSG-1: router bgp 65000
+CSG-1: bgp router-id 10.255.0.1
+CSG-1: neighbor 10.255.0.2 remote-as 65000
+CSG-1: neighbor 10.255.0.2 update-source 10.255.0.1
+CSG-1: address-family vpnv4 unicast
+CSG-1: neighbor 10.255.0.2 activate
+CSG-1: address-family l2vpn evpn
+CSG-1: commit
+CSG-1: write memory
+ASG-1 and ASG-2: show running-config | include router bgp
+All PEs: show ip bgp vpnv4 all summary
+All PEs: show bgp l2vpn evpn summary
+
+What good looks like
+- vpnv4 summary on each PE: 3 neighbours, Total number of Established sessions 3, PfxRcd 0
+- evpn summary on each PE: 3 neighbours Established, all route-type counters 0
+- ASG-1 and ASG-2: empty output for the router bgp search
+- write memory: Building configuration, then OK
+
+Common problems
+- update-source lo sources from 127.0.0.1 on OcNOS and the session stays Idle. Use the loopback address.
+- A neighbour not activated in a family carries nothing of that type.
+- Early PEs show peers not connected until the other ends are configured. Verify last.
+- Zero prefixes is correct: no VRFs or EVPN instances exist yet.
+- On this image the vpnv4 summary is show ip bgp vpnv4 all summary.
+
+Chapters
+00:00 Introduction and outcomes
+00:59 Where the lab stands
+01:43 Concepts you need
+02:47 What you will see on screen
+03:29 How to follow along
+04:06 CSG-1: Config: iBGP peers, vpnv4, evpn, commit
+06:24 CSG-2: Config: same BGP block, router-id 10.255.0.2
+08:30 ASG-1: Check: no BGP on the P router
+08:48 ASG-2: Check: no BGP on the P router
+09:06 RSG-1: Config: same BGP block, router-id 10.255.0.5
+11:10 RSG-2: Config: same BGP block, router-id 10.255.0.6
+13:24 CSG-1: Verify: vpnv4 and evpn summaries
+13:44 CSG-2: Verify: vpnv4 and evpn summaries
+14:05 RSG-1: Verify: vpnv4 and evpn summaries
+14:25 RSG-2: Verify: vpnv4 and evpn summaries
+14:45 Proof: what good looks like
+15:45 Recap and check
+
+Full command pack: (see the Command Pack on the channel's GitHub repository)
+Series playlist: (add the playlist link after creating it)
+
+Channel: https://www.youtube.com/@ThePacketPathWithPartha
+Subscribe: https://www.youtube.com/@ThePacketPathWithPartha?sub_confirmation=1
+Facebook: https://www.facebook.com/ThePacketPathWithPartha
+
+#OcNOS #BGP #SRMPLS
+```

@@ -1,0 +1,31 @@
+! ===================================================================
+! STEP 12 - END-TO-END VALIDATION           node: ASG-1
+! role: ASG   loopback: 10.255.0.3   P - transit only
+! ===================================================================
+! Nothing is configured today. Every command below is a read.
+!
+! The order is deliberate, bottom up: if the underlay is wrong then
+! everything above it is wrong for the same reason, and diagnosing
+! the overlay first wastes the time of everyone in the room.
+!
+! --- 1. the underlay. IS-IS adjacencies and the paths they produce.
+!     Every other router should appear here; a missing entry is a
+!     dead adjacency and explains anything that follows.
+show isis topology
+!
+! --- 2. segment routing. The label block and the prefix-SIDs that
+!     make an SR-MPLS path addressable at all.
+show isis segment-routing state
+!
+! --- 3. the label forwarding table. This is the data plane: what the
+!     box will actually do with a labelled packet, as opposed to what
+!     the control plane believes.
+show mpls forwarding-table
+!
+! --- 4. no BGP here on purpose. The ASGs are pure P routers: they
+!     switch labels and hold no VRFs and no BGP sessions, which is
+!     exactly what makes an SR-MPLS core cheap to scale.
+show running-config | include router bgp
+!
+! --- and the management plane from day 11, still serving.
+show running-config | include telemetry|port 9339

@@ -1,0 +1,81 @@
+In this lab we bring up four eBGP sessions between a Linux and FRR UPF and the two RSGs of a 5G IPRAN SR-MPLS network, one session per VRF. Then we prove, route by route, that the N3 user plane and the N6 internet breakout stay separate.
+
+What you will learn
+- How a UPF acts as a customer-edge router in AS 65200 and peers by eBGP with AS 65000
+- How to add an eBGP neighbour inside a VRF address family on OcNOS
+- How to put service anchors on a Linux loopback and advertise them with FRR
+- How outbound route-maps and prefix lists keep the N3 and N6 anchors in their own VRFs
+- How to read the route tables to prove plane separation and equal-cost paths
+
+Lab context
+This is day 10 of the 5G IPRAN SR-MPLS lab build: 12 nodes in EVE-NG, running OcNOS, Huawei NE40E and Linux. The scenario, topology and numbering plan are in the Lab Introduction video, so we do not repeat them here.
+
+Prerequisites
+- Lab Day 9 complete, so the core handoff is up
+- Day 7 attachment circuits addressed: RSG-1 and RSG-2 eth6 in VRF 5G-N3 and eth9 in VRF INET-N6
+- UPF-5GC is a Linux VM with FRRouting 8.4.4 and no router bgp configured
+
+Step by step
+1. On RSG-1, pre-check the vpnv4 summary and the INET-N6 table: no UPF routes yet.
+2. On RSG-1, add neighbour 10.30.1.2 in VRF 5G-N3 and 10.60.1.2 in VRF INET-N6, remote-as 65200, then commit and write memory.
+3. On RSG-2, do the same with 10.30.2.2 and 10.60.2.2.
+4. On the UPF, add the three anchors to the loopback and confirm the four circuit addresses.
+5. In vtysh, create router bgp 65200 with the router ID, policy and import-check turned off, and four neighbours.
+6. Under address-family ipv4 unicast, add the three network statements and the outbound route-maps.
+7. Create prefix lists PL-N3 and PL-N6 and route-maps N3-OUT and N6-OUT, then write memory.
+8. Wait for BGP, then check show ip route vrf 5G-N3 and INET-N6 on both RSGs.
+9. On the UPF, check show bgp summary and show ip route bgp.
+
+Key commands
+RSG-1 and RSG-2: router bgp 65000
+RSG-1 and RSG-2: address-family ipv4 vrf 5G-N3
+RSG-1: neighbor 10.30.1.2 remote-as 65200
+RSG-1 and RSG-2: commit, then write memory
+UPF-5GC: ip addr add 10.30.255.1/32 dev lo
+UPF-5GC: router bgp 65200
+UPF-5GC: no bgp ebgp-requires-policy
+UPF-5GC: neighbor 10.30.1.1 remote-as 65000
+UPF-5GC: network 10.30.255.1/32
+UPF-5GC: neighbor 10.30.1.1 route-map N3-OUT out
+UPF-5GC: ip prefix-list PL-N3 seq 5 permit 10.30.255.1/32
+RSG-1 and RSG-2: show ip route vrf INET-N6
+UPF-5GC: vtysh -c "show bgp summary"
+UPF-5GC: vtysh -c "show ip route bgp"
+
+What good looks like
+- RSG-1 VRF 5G-N3: B 10.5.5.5/32 and B 10.30.255.1/32 via 10.30.1.2 on eth6
+- RSG-1 VRF INET-N6: B 10.60.255.1/32 via 10.60.1.2 on eth9, and no N3 anchors
+- RSG-2 shows the same through 10.30.2.2 and 10.60.2.2
+- UPF show bgp summary: four neighbours in AS 65000, PfxRcd 4, 4, 11, 11 and PfxSnt 2, 2, 1, 1
+- UPF show ip route bgp: paired next hops through both RSGs
+
+Common problems
+- Sessions up but nothing advertised: FRR 8 needs no bgp ebgp-requires-policy in this lab
+- Only some sessions up: a neighbour was not committed on one RSG
+- N3 prefixes appearing in INET-N6: the outbound route-maps are missing
+- Confusing the prompts: vtysh and bash both end in a hash sign
+- Remember: OcNOS needs commit then write memory, FRR needs only write memory
+
+Chapters
+00:00 Introduction and outcomes
+00:53 Where the lab stands
+01:32 Concepts you need
+02:41 What you will see on screen
+03:24 How to follow along
+04:01 RSG-1: Pre-check and running config: no UPF neighbour yet
+05:53 RSG-2: Pre-check: vpnv4 summary and INET-N6 routes
+07:28 UPF-5GC: Loopback anchors and circuit address check
+11:03 RSG-1: Verify: VRF 5G-N3 and INET-N6 routes
+11:33 RSG-2: Verify: VRF 5G-N3 and INET-N6 routes
+12:03 UPF-5GC: Verify: BGP summary and BGP routes
+12:22 Proof: what good looks like
+13:18 Recap and check
+
+Full command pack: (see the Command Pack on the channel's GitHub repository)
+Series playlist: (add the playlist link after creating it)
+
+Channel: https://www.youtube.com/@ThePacketPathWithPartha
+Subscribe: https://www.youtube.com/@ThePacketPathWithPartha?sub_confirmation=1
+Facebook: https://www.facebook.com/ThePacketPathWithPartha
+
+#5GIPRAN #FRRouting #eBGP

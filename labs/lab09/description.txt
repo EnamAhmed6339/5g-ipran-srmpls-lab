@@ -1,0 +1,85 @@
+The 5G IPRAN lab now reaches outward. We bind the RSG handoff ports into the INET-N6 VRF, build two Huawei NE40E cores from scratch, and prove that a BGP default route lands in the VRF.
+
+What you will learn
+- What an Option A inter-AS handoff is and why the core holds no VPN state
+- How to run eBGP from inside a VRF on OcNOS (address-family ipv4 vrf)
+- How to build a Huawei VRP router: system-view, undo dcn, undo shutdown, commit, return
+- Why the core-to-core iBGP session needs next-hop-local
+- How default-route-advertise gives the VRF a way out without a full table
+
+Lab context
+This is day 9 of a 12-video build of a 5G IPRAN SR-MPLS lab: 12 nodes in EVE-NG running OcNOS, NE40E and Linux. The scenario, topology, numbering plan and image limits are in the Lab Introduction video, so they are not repeated here.
+
+Prerequisites
+Earlier labs complete: VRF INET-N6 exists on RSG-1 and RSG-2, the iBGP mesh is Established, the handoff ports eth4 and eth5 (RSG-1) and eth4 (RSG-2) have no configuration, and CORE-1 and CORE-2 are factory Huawei routers.
+
+Step by step
+1. RSG-1: bind eth4 (10.0.57.1/30) and eth5 (10.0.58.1/30) into VRF INET-N6 with mtu 8950.
+2. RSG-1: under router bgp 65000, address-family ipv4 vrf INET-N6, add neighbors 10.0.57.2 and 10.0.58.2 as AS 65100 and activate them. Commit, then write memory.
+3. RSG-2: bind eth4 (10.0.68.1/30) into INET-N6 and add neighbor 10.0.68.2 (AS 65100). Commit, then write memory.
+4. CORE-1: set the name, LoopBack0 10.255.0.7, LoopBack1 203.0.113.1/32, two ports with undo dcn and undo shutdown, and two NULL0 static routes.
+5. CORE-1: bgp 65100, iBGP to CORE-2 with next-hop-local, eBGP to RSG-1 with default-route-advertise. Commit, then return.
+6. CORE-2: the same pattern with three ports, then bgp 65100 with one iBGP peer and two eBGP peers. Commit, then return.
+7. RSG-1 and RSG-2: show ip bgp vpnv4 all summary and show ip route vrf INET-N6.
+8. CORE-1 and CORE-2: display ip routing-table, display bgp peer, display ip interface brief.
+
+Key commands
+RSG-1, RSG-2 (OcNOS):
+interface eth4
+ip vrf forwarding INET-N6
+ip address 10.0.57.1/30   (RSG-1 value)
+router bgp 65000
+address-family ipv4 vrf INET-N6
+neighbor 10.0.57.2 remote-as 65100
+neighbor 10.0.57.2 activate
+show ip bgp vpnv4 all summary
+show ip route vrf INET-N6
+CORE-1, CORE-2 (Huawei VRP):
+system-view
+undo dcn
+undo shutdown
+ip route-static 0.0.0.0 0.0.0.0 NULL0
+bgp 65100
+peer 10.0.78.2 next-hop-local   (CORE-1 value)
+peer 10.0.57.1 default-route-advertise   (CORE-1 value)
+commit
+display bgp peer
+
+What good looks like
+- RSG-1 VRF INET-N6: neighbors 10.0.57.2 and 10.0.58.2, AS 65100, 6 prefixes received from each.
+- RSG-1 route table: B* 0.0.0.0/0 [20/0] via 10.0.57.2, eth4, plus 203.0.113.0/24, 203.0.113.1/32 and 203.0.113.2/32 learned by BGP.
+- RSG-2: neighbor 10.0.68.2, AS 65100, 6 prefixes, and B* 0.0.0.0/0 via 10.0.68.2 on eth4.
+- display bgp peer: CORE-1 shows 2 peers Established, CORE-2 shows 3.
+
+Common problems
+- undo dcn asks [Y/N]; an unanswered prompt can swallow the next line, so answer Y.
+- VRP ports are down by default; undo shutdown is not optional.
+- LoopBack1 must be a /32, or each core treats the other's internet address as connected.
+- Without next-hop-local on the core iBGP peer, the far core learns unreachable next hops.
+- Bind ip vrf forwarding before ip address on the RSG ports, or the address is wiped.
+
+Chapters
+00:00 Introduction and outcomes
+00:48 Where the lab stands
+01:27 Concepts you need
+02:31 What you will see on screen
+03:06 How to follow along
+03:41 RSG-1: Pre-check: EVPN state and running-config
+06:22 RSG-2: Pre-check, then eth4 into VRF INET-N6
+08:02 CORE-1: VRP: loopbacks, ports, NULL0 routes
+11:26 CORE-2: VRP: loopbacks, three ports, NULL0 routes
+16:32 RSG-1: Verify: VPNv4 summary and VRF route table
+17:02 RSG-2: Verify: VPNv4 summary and VRF route table
+17:33 CORE-1: Verify: routes, BGP peers, interfaces
+17:58 CORE-2: Verify: routes, BGP peers, interfaces
+18:26 Proof: what good looks like
+19:24 Recap and check
+
+Full command pack: (see the Command Pack on the channel's GitHub repository)
+Series playlist: (add the playlist link after creating it)
+
+Channel: https://www.youtube.com/@ThePacketPathWithPartha
+Subscribe: https://www.youtube.com/@ThePacketPathWithPartha?sub_confirmation=1
+Facebook: https://www.facebook.com/ThePacketPathWithPartha
+
+#OptionA #eBGP #5GIPRAN

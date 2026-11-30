@@ -1,0 +1,21 @@
+! ===================================================================
+! STEP 6 - BGP OVERLAY                      node: ASG-1
+! role: ASG   loopback: 10.255.0.3
+! ===================================================================
+! NOTHING IS CONFIGURED ON THIS ROUTER TODAY, AND THAT IS THE POINT.
+!
+! ASG-1 is a P router - pure transit. It runs the IGP, it has segment
+! routing, TI-LFA and the flex-algo planes, and it forwards labelled
+! packets between the PEs. What it does NOT have is any knowledge of
+! the services those packets belong to: no BGP session, no VPN route,
+! no MAC address, no customer state of any kind.
+!
+! That is what makes the design scale. Add a thousand VPNs and this
+! router's configuration does not change by one line, because a VPN is
+! a conversation between edges - the middle only has to carry labels.
+!
+! The command below should return NOTHING. That empty output is the
+! verification.
+!
+enable
+show running-config | include router bgp

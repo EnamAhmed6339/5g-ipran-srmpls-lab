@@ -1,0 +1,29 @@
+# ===================================================================
+# STEP 12 - SERVICE TESTS                   node: NMS
+# ===================================================================
+# The NMS closes the loop: it manages the network it is attached
+# to, in band, through the 5G-OM VRF.
+#
+# --- OAM to both radio sites. One of these fails, and the failure
+#     is the headline of this whole day.
+ping -c3 -W2 10.21.1.2 && echo OAM-GNB1-PASS || echo OAM-GNB1-FAIL
+ping -c3 -W2 10.21.2.2 && echo OAM-GNB2-PASS || echo OAM-GNB2-FAIL
+#
+# --- gNB-1's OAM answers and gNB-2's does not, and the two hosts
+#     are configured identically. The difference is one iBGP
+#     session, CSG-2 to RSG-1, which never establishes - so CSG-2
+#     never learns the OM and SYNC routes RSG-1 originates.
+#
+# --- the management plane from day 11, still collecting.
+curl -s localhost:9273/metrics | grep ipran_up
+#
+# --- and Prometheus agreeing with it.
+curl -s -G localhost:9090/api/v1/query --data-urlencode 'query=sum(ipran_up)' | jq -r '.data.result[0].value[1]'
+#
+# --- NETCONF across every router, the config plane still up.
+python3 /opt/netconf_test.py
+#
+# Eleven days, twelve nodes, three CLIs, four service planes.
+# Eight of twelve service tests pass; the four that do not are
+# one real defect and three platform limits, and both are worth
+# more than a green board would have been.

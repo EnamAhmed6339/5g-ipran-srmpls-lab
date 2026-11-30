@@ -1,0 +1,24 @@
+{
+  "title": "5G IPRAN / SR-MPLS - live telemetry",
+  "uid": "ipran5g",
+  "timezone": "browser",
+  "refresh": "10s",
+  "time": {"from": "now-30m", "to": "now"},
+  "panels": [
+    {"type":"timeseries","title":"Interface in-octets rate (bps)","id":1,
+     "gridPos":{"h":9,"w":12,"x":0,"y":0},
+     "targets":[{"expr":"rate(ipran_if_counters_interfaces_interface_state_counters_in_octets[2m])*8","legendFormat":"{{source}} {{interface_name}}"}]},
+    {"type":"timeseries","title":"Interface out-octets rate (bps)","id":2,
+     "gridPos":{"h":9,"w":12,"x":12,"y":0},
+     "targets":[{"expr":"rate(ipran_if_counters_interfaces_interface_state_counters_out_octets[2m])*8","legendFormat":"{{source}} {{interface_name}}"}]},
+    {"type":"timeseries","title":"Interface errors / discards","id":3,
+     "gridPos":{"h":8,"w":12,"x":0,"y":9},
+     "targets":[{"expr":"rate(ipran_if_counters_interfaces_interface_state_counters_in_errors[5m])","legendFormat":"{{source}} {{interface_name}} in-err"},
+                {"expr":"rate(ipran_if_counters_interfaces_interface_state_counters_out_discards[5m])","legendFormat":"{{source}} {{interface_name}} out-disc"}]},
+    {"type":"stat","title":"Telemetry targets reporting","id":4,
+     "gridPos":{"h":8,"w":12,"x":12,"y":9},
+     "targets":[{"expr":"count(count by (source) (ipran_if_counters_interfaces_interface_state_counters_in_octets))"}]}
+  ],
+  "schemaVersion": 39,
+  "version": 1
+}

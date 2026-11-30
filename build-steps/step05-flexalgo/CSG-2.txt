@@ -1,0 +1,105 @@
+! ===================================================================
+! STEP 5 - FLEXIBLE ALGORITHM               node: CSG-2
+! role: CSG   loopback: 10.255.0.2
+! algo   0 : index   2  label 16002   (IGP metric)
+! algo 128 : index 102  label 16102   (minimum link delay)
+! algo 129 : index 202  label 16202   (IGP metric, excludes BLUE)
+! ===================================================================
+! Days 3 and 4 built ONE plane through the network and protected it.
+! Today the same fibres carry THREE planes at once, each computing its
+! own shortest path by its own definition of 'shortest':
+!
+!   algo   0  - lowest IGP metric. The default, already running.
+!   algo 128 - lowest measured link delay. For traffic that cares about
+!               latency rather than hop count - URLLC, the N3 user plane.
+!   algo 129 - IGP metric, but NOT allowed to use links coloured BLUE.
+!               For traffic that must avoid a class of link entirely -
+!               OAM and sync kept off the high-delay paths.
+!
+! Steering is done purely by label choice: push 16102 and the packet
+! follows the low-delay plane, push 16202 and it follows the
+! BLUE-avoiding plane. No tunnels, no per-flow state, no PCE.
+!
+! TWO COMMITS. The flex-algo block and the interfaces both reference
+! admin-group NAMES, so those definitions must already be committed
+! before the lines that use them are validated.
+!
+enable
+configure terminal
+!
+! --- COMMIT 1 of 2: the affinity colours
+!     An admin-group is a named bit in a 32-bit mask flooded with the
+!     link. The NAME is local; the BIT is what other routers see, so the
+!     numbers must match on every node or the colours mean different
+!     things in different places.
+admin-group GREEN 1
+admin-group BLUE 2
+!
+commit
+!
+! --- COMMIT 2 of 2: the algorithms, their SIDs, and the link attributes
+router isis 1
+! --- advertise flex-algo definitions into the IGP.
+ capability flex-algo routing
+! --- ASLA (Application-Specific Link Attributes): advertise the link
+!     attributes per application, so flex-algo reads the delay and
+!     affinity values rather than inheriting RSVP-TE's.
+ asla all-apps advertise
+!
+! --- algorithm 128: shortest by measured delay.
+ flex-algo 128
+  calculation-type spf
+  metric-type link-delay
+!   priority decides whose definition wins if two routers advertise
+!   different definitions for the same algorithm - highest wins.
+  priority 128
+!   protect this plane too, or a failure falls back to the algo-0 path
+!   and quietly loses the delay guarantee.
+  ti-lfa
+  exit
+!
+! --- algorithm 129: IGP metric, but BLUE links are excluded.
+ flex-algo 129
+  calculation-type spf
+  metric-type igp-metric
+  affinity-ag-exclude-any BLUE
+  priority 129
+  ti-lfa
+  exit
+ exit
+!
+! --- one prefix-SID per algorithm on the same loopback. Same prefix,
+!     three labels, three different paths to it.
+interface lo
+ prefix-sid algorithm-num 128 index 102
+ prefix-sid algorithm-num 129 index 202
+ exit
+!
+! --- per-link attributes: the delay each algorithm measures, and the
+!     colour that decides whether algorithm 129 may use the link.
+!     eth2 -> ASG-2  metric 100  delay 1000us  GREEN
+interface eth2
+ isis te-minimum-delay 1000
+ isis te-maximum-delay 1000
+ isis admin-group flex-algo GREEN
+ exit
+!     eth3 -> CSG-1  metric 500  delay 5000us  BLUE
+interface eth3
+ isis te-minimum-delay 5000
+ isis te-maximum-delay 5000
+ isis admin-group flex-algo BLUE
+ exit
+!
+commit
+!
+end
+write memory
+!
+! --- verify (expected results in MANUAL.html)
+! proves the two enabling commands actually took: ASLA advertising and
+! flex-algo routing capability both report On/Yes here.
+show isis flex-algo control
+! the same loopback now carries THREE labels, one per algorithm - read
+! the Algo-Num column:
+show isis segment-routing label detail
+show mpls ftn-table

@@ -1,0 +1,60 @@
+! ===================================================================
+! STEP 9 - IP CORE HANDOFF (Option A)       node: RSG-1
+! role: RSG   loopback: 10.255.0.5
+! handoff links: eth4 -> CORE-1, eth5 -> CORE-2
+! ===================================================================
+! The IPRAN side of the Option-A handoff.
+!
+! These ports have NO configuration yet - day 1 addressed eth0 to eth3
+! on this router, the SR core links and management, and stopped there.
+!
+! The handoff port goes INSIDE VRF INET-N6 and eBGP is spoken from
+! within that VRF. That is what Option A means: the core sees a plain
+! IP neighbour, not a VPN, and never learns that these routes live in
+! a VRF on this side.
+!
+enable
+configure terminal
+!
+! --- eth4 faces CORE-1
+interface eth4
+ description eBGP handoff to CORE-1 (VRF INET-N6)
+ mtu 8950
+!     bind the VRF BEFORE addressing - 'ip vrf forwarding' wipes any
+!     address already on the port.
+ ip vrf forwarding INET-N6
+ ip address 10.0.57.1/30
+ no shutdown
+ exit
+!
+! --- eth5 faces CORE-2
+interface eth5
+ description eBGP handoff to CORE-2 (VRF INET-N6)
+ mtu 8950
+!     bind the VRF BEFORE addressing - 'ip vrf forwarding' wipes any
+!     address already on the port.
+ ip vrf forwarding INET-N6
+ ip address 10.0.58.1/30
+ no shutdown
+ exit
+!
+! --- eBGP to the cores, inside the VRF's address family
+router bgp 65000
+ address-family ipv4 vrf INET-N6
+  neighbor 10.0.57.2 remote-as 65100
+  neighbor 10.0.57.2 description eBGP to CORE-1
+  neighbor 10.0.57.2 activate
+  neighbor 10.0.58.2 remote-as 65100
+  neighbor 10.0.58.2 description eBGP to CORE-2
+  neighbor 10.0.58.2 activate
+  exit-address-family
+ exit
+!
+commit
+!
+end
+write memory
+!
+! --- verify (expected results in MANUAL.html)
+show ip bgp vpnv4 all summary
+show ip route vrf INET-N6

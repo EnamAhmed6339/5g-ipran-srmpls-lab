@@ -1,0 +1,23 @@
+# ===================================================================
+# STEP 12 - SERVICE TESTS                   node: gNB-2
+# ===================================================================
+# The same three planes from the SECOND radio site - and this is
+# where today stops being a formality.
+#
+# --- N3 works, exactly as it does from gNB-1.
+ping -c3 -W2 10.30.255.1 && echo N3-ANCHOR-PASS || echo N3-ANCHOR-FAIL
+#
+# --- SYNC does NOT. Same command, same target, different site.
+#     Nothing about gNB-2's own configuration differs from
+#     gNB-1's; the cause is upstream and the routers will show it.
+ping -c3 -W2 10.23.255.1 && echo SYNC-PASS || echo SYNC-FAIL
+#
+# --- the route exists on this host. The gap is not here.
+ip route get 10.23.255.1
+#
+# --- and this is how far the packets actually get. Compare it
+#     with the same sweep from gNB-1: there, hop 2 is the far
+#     end. Here every hop that answers is 10.23.2.1 - CSG-2, this
+#     site's own gateway - and nothing beyond it ever replies,
+#     because CSG-2 has no route to hand the packet on to.
+for h in 1 2 3 4; do printf 'hop %s  ' $h; ping -c1 -W2 -t $h 10.23.255.1 2>&1 | grep -oE 'rom [0-9.]+' | grep -oE '[0-9][0-9.]+' | head -1; done

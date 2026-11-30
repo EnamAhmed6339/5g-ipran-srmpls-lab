@@ -1,0 +1,61 @@
+# gNMI dial-in collector for the OcNOS IPRAN nodes.
+#
+# OcNOS exposes gNMI on the IANA gRPC port 9339 once 'feature
+# streaming-telemetry' is enabled (day 11).
+#
+# WHAT THIS IMAGE ACTUALLY SERVES - measured, not assumed:
+#
+#   Capabilities advertises exactly TWO models, ipi-interface and
+#   ipi-platform. Paths outside those fail. The BGP neighbour subscription
+#   this file used to carry could never have worked here; it has been removed
+#   rather than left in to fail quietly.
+#
+#   Subscribe STREAM works: ~1400 lines in 35s from one path, repeatably.
+#   Subscribe ONCE does not - about two lines, whatever the deadline.
+#
+#   An earlier revision of this file claimed the reverse, that STREAM returned
+#   nothing. That was a measurement error: the gNMI deadline was 15s against a
+#   10s sample interval, so the stream was cancelled before enough samples
+#   arrived to look like anything. The deadline must comfortably exceed the
+#   sample interval.
+#
+# The live collector on this node is gnmi_exporter.py, which polls with Get on
+# a 60s timer - not because streaming is unavailable but because a poller needs
+# no reconnect logic. This file is the production shape: gnmic holding the
+# subscription and exposing Prometheus metrics itself.
+username: ocnos
+password: <SET-YOUR-OWN>   # the router password; do not commit a real one
+port: 9339
+timeout: 40s   # must exceed the sample interval - see the note above
+insecure: true
+log: true
+
+targets:
+  192.168.146.11:9339: {name: CSG-1}
+  192.168.146.12:9339: {name: CSG-2}
+  192.168.146.13:9339: {name: ASG-1}
+  192.168.146.14:9339: {name: ASG-2}
+  192.168.146.15:9339: {name: RSG-1}
+  192.168.146.16:9339: {name: RSG-2}
+
+subscriptions:
+  if-counters:
+    paths:
+      - /interfaces/interface/state/counters
+    stream-mode: sample
+    sample-interval: 30s
+  if-state:
+    paths:
+      - /interfaces/interface/state
+    stream-mode: sample
+    sample-interval: 60s
+
+outputs:
+  prom:
+    type: prometheus
+    listen: :9274          # NOT 9273 - gnmi_exporter.py owns that port
+    path: /metrics
+    metric-prefix: ipran
+    append-subscription-name: true
+    strings-as-labels: true
+    export-timestamps: true

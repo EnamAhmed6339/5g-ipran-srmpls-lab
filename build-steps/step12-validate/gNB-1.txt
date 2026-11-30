@@ -1,0 +1,29 @@
+# ===================================================================
+# STEP 12 - SERVICE TESTS                   node: gNB-1
+# ===================================================================
+# gNB-1 is a radio site. It cares about three planes: the user
+# plane to the core (N3), its own management (OM), and clock
+# distribution (SYNC). Each is a separate VRF end to end.
+#
+# --- N3: the 5G user plane. This is the one that carries
+#     subscriber traffic, and the only one a customer notices.
+ping -c3 -W2 10.30.255.1 && echo N3-ANCHOR-PASS || echo N3-ANCHOR-FAIL
+ping -c3 -W2 10.5.5.5 && echo N3-5GC-PASS || echo N3-5GC-FAIL
+#
+# --- SYNC: the PTP grandmaster. A radio with no clock does not
+#     transmit, so this plane is as load-bearing as the user plane.
+ping -c3 -W2 10.23.255.1 && echo SYNC-PASS || echo SYNC-FAIL
+#
+# --- where the packets actually go. There is no traceroute on
+#     these images, so this walks the TTL by hand: each ping is
+#     capped at one more hop than the last, and whoever answers
+#     is that hop. Crude, and it needs nothing installed.
+for h in 1 2 3 4; do printf 'hop %s  ' $h; ping -c1 -W2 -t $h 10.30.255.1 2>&1 | grep -oE 'rom [0-9.]+' | grep -oE '[0-9][0-9.]+' | head -1; done
+#
+# --- EVPN E-LAN. Day 8 built this and it has never forwarded on
+#     this image; run it anyway so the limitation is seen, not
+#     described.
+ping -c2 -W2 10.100.0.12 && echo ELAN-PASS || echo ELAN-FAIL
+#
+# --- EVPN E-Line (VPWS). The xconnect never formed at all here.
+ping -c2 -W2 10.200.0.2 && echo ELINE-PASS || echo ELINE-FAIL

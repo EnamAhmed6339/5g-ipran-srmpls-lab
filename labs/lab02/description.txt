@@ -1,0 +1,88 @@
+Six routers, one flat IS-IS Level-2 area, and a loopback ping that failed yesterday and works today. In this lab we configure IS-IS on all six OcNOS routers, one at a time, and watch adjacencies, topology and routes grow as each router joins.
+
+WHAT YOU WILL LEARN
+- How to build one IS-IS Level-2 instance in area 49.0001 on OcNOS
+- Why we use wide metrics (100, 200, 500) instead of the narrow form
+- Why point-to-point links skip the DIS election
+- Why ip router isis 1 on the loopback is required
+- How to read show isis interface, show isis topology and show ip route isis
+- How to recognise equal-cost paths in the route table
+
+LAB CONTEXT
+This is Day 2 of a 12-part build of a 5G IPRAN SR-MPLS lab: 12 nodes on EVE-NG, with OcNOS, NE40E and Linux. The scenario, topology, numbering plan and roadmap are in the Lab Introduction video. Today covers only the six OcNOS routers CSG-1, CSG-2, ASG-1, ASG-2, RSG-1 and RSG-2.
+
+PREREQUISITES
+Lab Day 1 complete: core /30 links addressed with MTU 8950, loopbacks 10.255.0.1 to 10.255.0.6 set, and no routing protocol yet.
+
+STEP BY STEP
+1. CSG-1: create router isis 1, Level-2 only, NET 49.0001.0000.0000.0001.00, wide metrics, dynamic hostname.
+2. CSG-1: enable IS-IS on lo, then eth2 (metric 100) and eth3 (metric 500) as point-to-point, then commit and save.
+3. CSG-1: verify. All interfaces show 0 adjacencies and the topology lists only CSG-1.
+4. CSG-2: same pattern with NET ending 0002. The first adjacency appears on eth3.
+5. ASG-1: four links, eth1 to eth3 at 100 and eth4 at 200. Ping 10.255.0.2 from our loopback.
+6. ASG-2: four links, eth3 at 200 and the rest at 100. Ping 10.255.0.1.
+7. RSG-1: three links, eth1 100, eth2 200, eth3 100. Routes with two next hops appear.
+8. RSG-2: log in again after a console timeout, configure three links, see three-way paths, ping 10.255.0.1.
+
+KEY COMMANDS
+All nodes:
+enable
+configure terminal
+router isis 1
+ is-type level-2-only
+ net 49.0001.0000.0000.0001.00   (CSG-1; the last group is the node number)
+ metric-style wide
+ dynamic-hostname
+interface lo
+ ip router isis 1
+interface eth2   (every core link)
+ ip router isis 1
+ isis network point-to-point
+ isis wide-metric 100
+commit
+end
+write memory
+Verify:
+show isis interface
+show isis topology
+show ip route isis
+ping ip 10.255.0.2 source 10.255.0.3   (ASG-1)
+
+WHAT GOOD LOOKS LIKE
+- CSG-2: eth3 shows Level-2 Metric 10/500 and 1 active level-2 adjacency.
+- ASG-2 topology: CSG-1 200, CSG-2 100, ASG-1 100, listed by name.
+- ASG-1 routes: i L2 10.255.0.2/32 [115/610] via 10.0.13.2, eth1.
+- ASG-1 ping to 10.255.0.2 gets replies with ttl=63.
+- RSG-2 routes: 10.255.0.1/32 [115/310] with three next hops.
+- RSG-2 ping to 10.255.0.1 gets replies with ttl=62.
+
+COMMON PROBLEMS
+- There is no show isis neighbor on this build. Read adjacencies from show isis interface and show isis topology.
+- isis metric silently caps at 63. Use isis wide-metric with metric-style wide.
+- Missing ip router isis 1 on lo: adjacencies form but nobody can reach that loopback.
+- Do not change the Day 1 MTU of 8950, or IS-IS hellos can break adjacencies.
+- commit is not write memory. Save with write memory.
+
+Chapters
+00:00 Introduction and outcomes
+00:53 Where the lab stands
+01:34 Concepts you need
+02:40 What you will see on screen
+03:30 How to follow along
+04:15 CSG-1: Day 1 baseline before IS-IS
+05:47 CSG-2: Config: IS-IS NET 0002, metrics 100 and 500
+07:32 ASG-1: Config: four links, metrics 100 and 200
+09:44 ASG-2: Config: four links, eth3 at 200
+11:56 RSG-1: Config: three links, eth2 at 200
+13:58 RSG-2: Console timeout and new login
+16:05 Proof: what good looks like
+17:09 Recap and check
+
+Full command pack: (see the Command Pack on the channel's GitHub repository)
+Series playlist: (add the playlist link after creating it)
+
+Channel: https://www.youtube.com/@ThePacketPathWithPartha
+Subscribe: https://www.youtube.com/@ThePacketPathWithPartha?sub_confirmation=1
+Facebook: https://www.facebook.com/ThePacketPathWithPartha
+
+#ISIS #OcNOS #SRMPLS

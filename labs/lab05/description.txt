@@ -1,0 +1,77 @@
+Flexible Algorithm lets one IS-IS network run several shortest-path computations at once. In this lab we configure a delay-based plane and a BLUE-avoiding plane on all six OcNOS routers, and read the three labels each loopback gets.
+
+What you will learn
+- How algorithm 128 (link delay) differs from algorithm 129 (exclude BLUE)
+- Why admin-groups are committed first, and why bit numbers must match on every router
+- How ASLA, per-algorithm TI-LFA, prefix-SIDs and per-link delay and colour fit together
+- How to read the flex-algo control, label detail and FTN outputs
+
+Lab context
+This is lab 5 of 12 in the 5G IPRAN SR-MPLS lab build: a 12-node transport network on EVE-NG using OcNOS, Huawei NE40E and Linux nodes. The scenario, topology, numbering plan and roadmap are in the Lab Introduction video. This video works on the six OcNOS routers CSG-1, CSG-2, ASG-1, ASG-2, RSG-1 and RSG-2.
+
+Prerequisites
+- Lab 4 complete: IS-IS level 2, SR-MPLS with SRGB 16000-23999, prefix-SID index 1 to 6, and TI-LFA on all six routers
+- No admin-group, flex-algo or link delay configuration yet
+
+Step by step
+1. On CSG-1, show the baseline running configuration (Day 4 state).
+2. Commit 1: admin-group GREEN 1 and BLUE 2, so the names exist before use.
+3. Commit 2: under router isis 1 enable flex-algo routing and ASLA.
+4. Define flex-algo 128 (link-delay) and 129 (IGP metric, exclude BLUE), each with ti-lfa.
+5. Add algorithm 128 and 129 prefix-SIDs on the loopback (101 and 201 on CSG-1).
+6. Set delay and colour on every core link, commit, write memory.
+7. Verify with the three show commands.
+8. Repeat on CSG-2, ASG-1, ASG-2, RSG-1 and RSG-2 with their own values.
+9. On RSG-2, confirm 128 and 129 labels of all six nodes are listed.
+
+Key commands
+All routers: admin-group GREEN 1
+All routers: admin-group BLUE 2
+All routers, router isis 1: capability flex-algo routing
+All routers, router isis 1: asla all-apps advertise
+All routers, flex-algo 128: metric-type link-delay
+All routers, flex-algo 129: affinity-ag-exclude-any BLUE
+CSG-1, interface lo: prefix-sid algorithm-num 128 index 101
+CSG-1, interface eth2: isis te-minimum-delay 1000
+CSG-1, interface eth2: isis admin-group flex-algo GREEN
+All routers: show isis flex-algo control
+All routers: show isis segment-routing label detail
+All routers: show mpls ftn-table
+
+What good looks like
+- write memory prints Building configuration... then [OK] on all six routers
+- show isis flex-algo control: ASLA advertising On, Routing Capability Yes, CSPF Capability Yes
+- CSG-1 label detail: 10.255.0.1 has labels 16001 (algo 0), 16101 (algo 128) and 16201 (algo 129)
+- RSG-2 label detail lists algo 128 and 129 labels for all six nodes
+- FTN entries with Owner: ISIS-SR-FA are the flex-algo entries
+Note: the FTN output on screen does not show algorithms 128 and 129 leaving by different interfaces, so we do not claim that comparison.
+
+Common problems
+- Merging the admin-group commit with the flex-algo commit makes the commit fail. Keep two commits.
+- Different bit numbers for GREEN or BLUE on different routers give different topologies and no error.
+- Delay is in microseconds, not milliseconds.
+- Without ti-lfa inside each flex-algo block, a failure silently falls back to the algo 0 path.
+
+Chapters
+00:00 Introduction and outcomes
+00:55 Where the lab stands
+01:31 Concepts you need
+02:39 What you will see on screen
+03:24 How to follow along
+04:03 CSG-1: Baseline running config (Day 4 state)
+06:54 CSG-2: Config: same two commits, index 102/202
+09:34 ASG-1: Config: four links, index 103/203
+12:46 ASG-2: Config: four links, index 104/204
+16:02 RSG-1: Config: three links, index 105/205
+19:00 RSG-2: Config: three links, index 106/206
+22:00 Proof: what good looks like
+23:05 Recap and check
+
+Full command pack: (see the Command Pack on the channel's GitHub repository)
+Series playlist: (add the playlist link after creating it)
+
+Channel: https://www.youtube.com/@ThePacketPathWithPartha
+Subscribe: https://www.youtube.com/@ThePacketPathWithPartha?sub_confirmation=1
+Facebook: https://www.facebook.com/ThePacketPathWithPartha
+
+#FlexAlgo #SRMPLS #OcNOS

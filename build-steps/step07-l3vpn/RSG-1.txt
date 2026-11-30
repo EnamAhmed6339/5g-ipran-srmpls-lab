@@ -1,0 +1,164 @@
+! ===================================================================
+! STEP 7 - L3VPN SERVICES                   node: RSG-1
+! role: RSG   loopback: 10.255.0.5
+! VRFs here: 5G-N3, 5G-OM, 5G-SYNC, INET-N6
+! ===================================================================
+! Day 6 brought up the sessions. Today they get something to carry.
+!
+! A VRF is a separate routing table on the same router. Traffic in
+! 5G-N3 cannot reach INET-N6 even though both cross the same
+! fibres and the same label-switched paths - the separation is in the
+! control plane, not in the transport.
+!
+! Three pieces make it work:
+!   RD (route distinguisher) - makes a prefix UNIQUE on the wire, so
+!     10.20.1.0/29 in one VRF and the same subnet in another are
+!     different VPNv4 routes and do not collide.
+!   RT (route target)        - decides WHO IMPORTS the route. This is
+!     what actually builds the VPN topology.
+!   the attachment circuit   - the port facing the customer device,
+!     bound into the VRF.
+!
+! TWO COMMITS: the interfaces and the BGP address families both name a
+! VRF, so the VRF definitions must be committed first.
+!
+enable
+configure terminal
+!
+! --- COMMIT 1 of 2: the VRF definitions
+!     5G-N3: 5G user plane (N3 GTP-U, gNB<->UPF)
+ip vrf 5G-N3
+ description 5G user plane (N3 GTP-U, gNB<->UPF)
+!     RD is <this router's loopback>:<service number> - unique per
+!     PE per VRF, which is what keeps overlapping customer subnets
+!     distinguishable across the backbone.
+ rd 10.255.0.5:31
+!     RT is <AS>:<service number>, the SAME on every PE holding this
+!     VRF. 'both' means import and export - a full-mesh VPN. Change
+!     these two values and you have a hub-and-spoke instead.
+ route-target both 65000:31
+ exit
+!
+!     5G-OM: gNodeB OAM / element management
+ip vrf 5G-OM
+ description gNodeB OAM / element management
+!     RD is <this router's loopback>:<service number> - unique per
+!     PE per VRF, which is what keeps overlapping customer subnets
+!     distinguishable across the backbone.
+ rd 10.255.0.5:32
+!     RT is <AS>:<service number>, the SAME on every PE holding this
+!     VRF. 'both' means import and export - a full-mesh VPN. Change
+!     these two values and you have a hub-and-spoke instead.
+ route-target both 65000:32
+ exit
+!
+!     5G-SYNC: PTP-1588 / clock distribution
+ip vrf 5G-SYNC
+ description PTP-1588 / clock distribution
+!     RD is <this router's loopback>:<service number> - unique per
+!     PE per VRF, which is what keeps overlapping customer subnets
+!     distinguishable across the backbone.
+ rd 10.255.0.5:33
+!     RT is <AS>:<service number>, the SAME on every PE holding this
+!     VRF. 'both' means import and export - a full-mesh VPN. Change
+!     these two values and you have a hub-and-spoke instead.
+ route-target both 65000:33
+ exit
+!
+!     INET-N6: N6 / SGi internet breakout to IP core
+ip vrf INET-N6
+ description N6 / SGi internet breakout to IP core
+!     RD is <this router's loopback>:<service number> - unique per
+!     PE per VRF, which is what keeps overlapping customer subnets
+!     distinguishable across the backbone.
+ rd 10.255.0.5:34
+!     RT is <AS>:<service number>, the SAME on every PE holding this
+!     VRF. 'both' means import and export - a full-mesh VPN. Change
+!     these two values and you have a hub-and-spoke instead.
+ route-target both 65000:34
+ exit
+!
+commit
+!
+! --- COMMIT 2 of 2: anchors, attachment circuits, and BGP
+! --- service loopback anchors. A stable address INSIDE the VRF,
+!     independent of any physical port - what the PTP grandmaster
+!     and the OAM collector are reached by.
+!     Note the 'loopbackN' form: 'interface lo.N' is accepted at the
+!     CLI and then fails commit validation with 'No such interface',
+!     and 'lo1' is rejected outright.
+!     loopback1 = PTP grandmaster anchor (5G-SYNC)
+interface loopback1
+ ip vrf forwarding 5G-SYNC
+ ip address 10.23.255.1/32
+ exit
+!     loopback2 = OAM collector anchor (5G-OM)
+interface loopback2
+ ip vrf forwarding 5G-OM
+ ip address 10.21.255.1/32
+ exit
+!
+! --- attachment circuits: the ports facing the customer devices.
+!     Untagged routed ports bound into a VRF. The production design
+!     carries a service VLAN per circuit - recorded in the description -
+!     but on this image a routed dot1q sub-interface does not pass
+!     inbound traffic, so the physical port carries the service.
+!     eth6 -> UPF N3 (plane A) (5G-N3), service VLAN 30 in production
+interface eth6
+ description UPF N3 (plane A) [service VLAN 30 in the production design]
+ mtu 8950
+!     'ip vrf forwarding' MOVES the port into the VRF and wipes any
+!     address already on it - always bind the VRF before addressing.
+ ip vrf forwarding 5G-N3
+ ip address 10.30.1.1/30
+ no shutdown
+ exit
+!     eth9 -> UPF N6 (plane A) (INET-N6), service VLAN 60 in production
+interface eth9
+ description UPF N6 (plane A) [service VLAN 60 in the production design]
+ mtu 8950
+!     'ip vrf forwarding' MOVES the port into the VRF and wipes any
+!     address already on it - always bind the VRF before addressing.
+ ip vrf forwarding INET-N6
+ ip address 10.60.1.1/30
+ no shutdown
+ exit
+!     eth7 -> NMS in-band (OAM) (5G-OM), service VLAN 50 in production
+interface eth7
+ description NMS in-band (OAM) [service VLAN 50 in the production design]
+ mtu 8950
+!     'ip vrf forwarding' MOVES the port into the VRF and wipes any
+!     address already on it - always bind the VRF before addressing.
+ ip vrf forwarding 5G-OM
+ ip address 10.50.0.1/29
+ no shutdown
+ exit
+!
+! --- inject the attachment-circuit subnets into VPNv4.
+!     Without this the VRFs exist, the ports are in them, and not one
+!     route is advertised to the other PEs.
+router bgp 65000
+ address-family ipv4 vrf 5G-N3
+  redistribute connected
+  exit-address-family
+ address-family ipv4 vrf 5G-OM
+  redistribute connected
+  exit-address-family
+ address-family ipv4 vrf 5G-SYNC
+  redistribute connected
+  exit-address-family
+ address-family ipv4 vrf INET-N6
+  redistribute connected
+  exit-address-family
+ exit
+!
+commit
+!
+end
+write memory
+!
+! --- verify (expected results in MANUAL.html)
+show ip vrf
+! the VPNv4 table should now carry routes, not be empty as on day 6:
+show ip bgp vpnv4 all summary
+show ip route vrf 5G-N3

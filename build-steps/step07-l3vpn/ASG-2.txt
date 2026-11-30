@@ -1,0 +1,19 @@
+! ===================================================================
+! STEP 7 - L3VPN SERVICES                   node: ASG-2
+! role: ASG   loopback: 10.255.0.4
+! ===================================================================
+! AGAIN, NOTHING IS CONFIGURED HERE - AND AGAIN THAT IS THE POINT.
+!
+! Four VPNs now exist across this network. ASG-2 carries their
+! traffic and holds none of their state: no VRF, no route
+! distinguisher, no customer prefix. It swaps labels.
+!
+! This is the property that makes MPLS L3VPN scale. The edge holds per
+! service state; the core holds per ROUTER state. Adding the fifth,
+! fiftieth or five-hundredth VPN changes nothing in the middle.
+!
+! Both commands below should return NOTHING.
+!
+enable
+show ip vrf
+show running-config | include ip vrf

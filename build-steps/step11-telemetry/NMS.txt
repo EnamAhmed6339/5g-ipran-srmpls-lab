@@ -1,0 +1,96 @@
+# ===================================================================
+# STEP 11 - THE NMS PIPELINE                node: NMS
+# platform: Ubuntu    192.168.146.30
+# ===================================================================
+# This node was built with its whole toolchain already installed:
+#   gnmic              - the gNMI client
+#   gnmi-exporter      - polls gNMI, publishes Prometheus metrics
+#   prometheus         - scrapes and stores them
+#   grafana            - draws them
+#
+# All four have been running this whole time, faithfully reporting
+# that every router is down - because until a few minutes ago
+# nothing was listening on 9339. Watch that change.
+#
+# --- the same five flags on every gnmic call, so set them once.
+#     --insecure because this server has no TLS; see the manual.
+# --timeout is the gRPC deadline, and 40s is not padding: at 15s the
+#   ONCE subscription below is cancelled mid-flight and returns two
+#   lines and 'rpc error: code = Canceled' instead of its ~200 lines.
+G='gnmic -u ocnos -p ocnos --insecure --timeout 40s -e json_ietf'
+R1=192.168.146.11:9339
+R2=192.168.146.15:9339
+# the one path this image will actually serve, used repeatedly below
+P=/interfaces/interface/state/counters
+#
+# --- is the router actually serving gNMI now?
+# Capabilities is the gNMI handshake: it asks what the server can do
+# before asking it for anything.
+$G -a $R1 capabilities
+#
+# Two models. That is not a typo, and it is the single most important
+# thing on this screen: gNMI on this platform exposes interfaces and
+# platform state, and nothing else. Asking for BGP neighbours over
+# gNMI here fails - not because the path is wrong, but because the
+# model is not served.
+#
+# --- read real state, by path rather than by scraping text
+$G -a $R1 get --path $P --format event | head -30
+#
+# Every value arrives with its full model path and a timestamp. No
+# column positions, no regexes, nothing to re-learn when the release
+# changes.
+#
+# --- the same data from a second router, to show it is the model and
+#     not the box
+$G -a $R2 get --path /interfaces/interface/state --format event | head -20
+#
+# --- subscriptions: the production shape
+#
+# Everything above used gNMI Get - ask once, get an answer. That is
+# polling with extra steps. Production telemetry SUBSCRIBES: the
+# collector asks once and the router pushes a sample every interval,
+# which is what makes streaming cheaper than polling at scale.
+#
+# A STREAM subscription sampling every 10s. Watch the samples arrive.
+# The 'timeout' wrapper is what ends it - a subscription is meant to
+# run forever, so gnmic will never exit on its own.
+timeout 35 $G -a $R1 subscribe --mode stream --stream-mode sample --sample-interval 10s --path $P | head -12
+#
+# That is model-driven streaming telemetry doing exactly what it says:
+# no request per sample, no polling loop, the router deciding when to
+# speak. Around 1400 lines arrive in 35 seconds from one path.
+#
+# For contrast, ONCE - which should return the whole set and close -
+# returns almost nothing on this image. A genuine gap in the build,
+# and the one subscription mode here that does not behave.
+timeout 45 $G -a $R1 subscribe --mode once --path $P | head -6
+#
+# --- the exporter: gNMI Get on a timer, re-published for Prometheus
+systemctl status gnmi-exporter --no-pager | head -6
+#
+# ipran_up is 1 for every router that answered its last gNMI Get.
+# These were all 0 before today.
+curl -s localhost:9273/metrics | grep ipran_up
+#
+# --- and the modelled interface counters, now as metrics
+curl -s localhost:9273/metrics | grep ipran_if_in_octets | head -8
+#
+# --- Prometheus has been scraping the exporter all along
+curl -s 'localhost:9090/api/v1/query?query=ipran_up' | jq -c '.data.result[]'
+#
+# --- how many routers does Prometheus think are up?
+curl -s 'localhost:9090/api/v1/query?query=sum(ipran_up)' | jq -r '.data.result[0].value[1]'
+#
+# --- Grafana, for completeness
+curl -s localhost:3000/api/health
+#
+# --- NETCONF: the OTHER interface, and a different job
+#
+# Nothing was configured to make this work - NETCONF has been enabled
+# by default since day 1. Compare what it exposes with gNMI's two.
+python3 /opt/netconf_test.py
+#
+# 267 YANG models against gNMI's 2, and a full get-config of the
+# running datastore as structured XML. gNMI here is a telemetry
+# window; NETCONF is the configuration interface.

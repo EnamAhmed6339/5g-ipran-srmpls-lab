@@ -1,0 +1,46 @@
+! ===================================================================
+! STEP 12 - END-TO-END VALIDATION           node: CSG-2
+! role: CSG   loopback: 10.255.0.2   PE - holds VRFs
+! ===================================================================
+! Nothing is configured today. Every command below is a read.
+!
+! The order is deliberate, bottom up: if the underlay is wrong then
+! everything above it is wrong for the same reason, and diagnosing
+! the overlay first wastes the time of everyone in the room.
+!
+! --- 1. the underlay. IS-IS adjacencies and the paths they produce.
+!     Every other router should appear here; a missing entry is a
+!     dead adjacency and explains anything that follows.
+show isis topology
+!
+! --- 2. segment routing. The label block and the prefix-SIDs that
+!     make an SR-MPLS path addressable at all.
+show isis segment-routing state
+!
+! --- 3. the label forwarding table. This is the data plane: what the
+!     box will actually do with a labelled packet, as opposed to what
+!     the control plane believes.
+show mpls forwarding-table
+!
+! --- 4. the overlay. Four PEs, full iBGP mesh, so each PE should
+!     show THREE established sessions. Anything in Connect or
+!     Active is a session that is not carrying service routes,
+!     whatever the interfaces say.
+show ip bgp vpnv4 all summary
+!
+! --- 5. the services themselves, per VRF. A VRF with only its own
+!     connected routes is a VRF that has heard from nobody.
+show ip route vrf 5G-N3
+show ip route vrf 5G-OM
+show ip route vrf 5G-SYNC
+!
+! --- 6. EVPN, which on this image is where the honest answer is
+!     'partly'. 'show evpn mpls' lists the EVIs and their tunnels;
+!     an E-LAN whose tunnels are present but which forwards no
+!     traffic is exactly what day 8 found, and still true today.
+!     (Note: there is no 'show evpn mac all' on this image - the
+!     obvious name for the obvious command, and it does not exist.)
+show evpn mpls
+!
+! --- and the management plane from day 11, still serving.
+show running-config | include telemetry|port 9339

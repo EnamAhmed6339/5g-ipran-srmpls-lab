@@ -1,0 +1,74 @@
+! ===================================================================
+! STEP 2 - IGP: IS-IS Level-2               node: ASG-2
+! role: ASG   NET: 49.0001.0000.0000.0004.00
+! loopback: 10.255.0.4   core links: 4
+! ===================================================================
+! One Level-2 area (49.0001) and nothing else - a flat domain keeps a
+! single SPF, which is what lets Flex-Algo and TI-LFA see the whole
+! topology on days 4 and 5.
+!
+! Wide metrics are not cosmetic: the narrow 'isis metric' form caps at
+! 63 and this design uses metrics up to 500, so 'metric-style wide'
+! plus 'isis wide-metric' is required.
+!
+! Remember OcNOS is transactional - nothing applies until 'commit',
+! and 'write memory' is what survives a reload.
+!
+enable
+configure terminal
+!
+! --- the IS-IS instance
+router isis 1
+ is-type level-2-only
+ net 49.0001.0000.0000.0004.00
+ metric-style wide
+ dynamic-hostname
+ exit
+!
+! --- advertise the loopback. This single line is what makes
+!     10.255.0.4 reachable from every other router; without it the
+!     loopback ping at the end of this step still fails.
+interface lo
+ ip router isis 1
+ exit
+!
+! --- enable IS-IS on each core link
+!     eth1 -> CSG-2   metric 100
+interface eth1
+ ip router isis 1
+ isis network point-to-point
+ isis wide-metric 100
+ exit
+!     eth2 -> ASG-1   metric 100
+interface eth2
+ ip router isis 1
+ isis network point-to-point
+ isis wide-metric 100
+ exit
+!     eth3 -> RSG-1   metric 200
+interface eth3
+ ip router isis 1
+ isis network point-to-point
+ isis wide-metric 200
+ exit
+!     eth4 -> RSG-2   metric 100
+interface eth4
+ ip router isis 1
+ isis network point-to-point
+ isis wide-metric 100
+ exit
+!
+commit
+!
+end
+write memory
+!
+! --- verify (expected results in MANUAL.html)
+!     note: this build has no 'show isis neighbor' - adjacencies are
+!     read from 'show isis interface' and 'show isis topology'.
+show isis interface
+show isis topology
+show ip route isis
+! CSG-1 is not a direct neighbour of ASG-2, so this ping only works
+! if SPF has converged across the whole area:
+ping ip 10.255.0.1 source 10.255.0.4

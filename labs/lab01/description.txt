@@ -1,0 +1,90 @@
+OcNOS interface configuration from a blank router: hostname, out-of-band management, loopback and nine /30 core links at MTU 8950. This is Day 1 of the 5G IPRAN SR-MPLS Lab Build, and we check every link with ping before any routing protocol exists.
+
+WHAT YOU WILL LEARN
+- How OcNOS applies configuration: configure terminal, commit, then write memory
+- Why the router loopback is added with the secondary keyword
+- How a /30 point-to-point link is addressed, one address at each end
+- Why the core MTU is 8950 and not 9000 on EVE-NG bridges
+- How to read show ip interface brief (Admin-Status and Link-Status)
+- How to ping a neighbour with the source set to your own end of the link
+
+LAB CONTEXT
+This series builds a 5G IPRAN SR-MPLS lab in EVE-NG: 12 nodes made of OcNOS routers, Huawei NE40E routers and Linux hosts. The scenario, topology, platforms and numbering plan are covered in the Lab Introduction video. This video uses the six OcNOS routers CSG-1, CSG-2, ASG-1, ASG-2, RSG-1 and RSG-2.
+
+PREREQUISITES
+- None. This is step 1 of 12.
+- EVE-NG lab running with the six OcNOS routers powered on, blank, and reachable from their console tabs
+- A terminal such as MobaXterm with one console tab per router
+
+STEP BY STEP
+1. On CSG-1, run show running-config to confirm the blank baseline (hostname OcNOS, bare interfaces).
+2. Set the hostname so the prompt shows the router name.
+3. Configure eth0 with its out-of-band management address, 192.168.146.11 to .16 with /24.
+4. Add the loopback 10.255.0.N/32 with the secondary keyword, because lo already holds 127.0.0.1/8.
+5. Configure each core link: description, /30 address, mtu 8950 and no shutdown.
+6. Type commit to apply, end to leave configuration mode, and write memory to save.
+7. Run show ip interface brief and compare every address with the plan.
+8. Repeat on CSG-2, ASG-1, ASG-2, RSG-1 and RSG-2. RSG-2 needs a fresh login after a console timeout.
+9. Ping each neighbour with ping ip, using source set to your own end of the /30.
+
+KEY COMMANDS
+All nodes (CSG-1 values shown; the others are in the command pack):
+configure terminal
+hostname CSG-1
+interface eth0
+ip address 192.168.146.11/24
+interface lo
+ip address 10.255.0.1/32 secondary
+interface eth2
+ip address 10.0.13.2/30
+mtu 8950
+no shutdown
+commit
+write memory
+show ip interface brief
+ping ip 10.0.13.1 source 10.0.13.2
+
+WHAT GOOD LOOKS LIKE
+- show ip interface brief: configured ports Admin up and Link up with the planned addresses; unused ports show unassigned
+- write memory prints Building configuration and [OK]
+- Every ping shows 7 packets transmitted, 7 received, 0% packet loss
+- Pings shown in this video: CSG-1 to ASG-1 and CSG-2, ASG-1 to ASG-2, RSG-1 and RSG-2, ASG-2 to CSG-2, RSG-1 and RSG-2
+- Not yet working by design: a ping to another router's loopback, because there is no routing protocol until Lab 2
+
+COMMON PROBLEMS
+- MTU larger than 8950: the EVE-NG bridge is 9000 and IS-IS pads hellos to the interface MTU, so adjacencies fail silently in Lab 2.
+- Loopback address rejected: add the secondary keyword.
+- Configuration lost after a restart: commit is not write memory. Run both.
+- Ping fails: both ends of the link must be configured first. Use the source keyword.
+- Console timeout (Vty connection is timed out): log in again and run enable.
+- An error at commit rejects the whole transaction. Fix the line and commit again, or use abort transaction.
+
+Note: the recording ends before the RSG-1 and RSG-2 pings. The RSG-1 to RSG-2 link is addressed and up, so run that ping yourself.
+
+Chapters
+00:00 Introduction and outcomes
+00:46 Where the lab stands
+01:25 Concepts you need
+02:34 What you will see on screen
+03:15 How to follow along
+03:51 CSG-1: Blank baseline: show running-config
+05:29 CSG-2: Config: hostname, OOB, loopback, eth2, eth3
+06:58 ASG-1: Config: loopback and four core links
+08:58 ASG-2: Config: loopback and four core links
+10:58 RSG-1: Config: loopback and three core links
+12:41 RSG-2: Console timeout and login again
+14:30 CSG-1: Verify: ping ASG-1 and CSG-2
+15:01 ASG-1: Verify: ping ASG-2, RSG-1, RSG-2
+15:47 ASG-2: Verify: ping CSG-2, RSG-1, RSG-2
+16:32 RSG-1: Final screen: show ip interface brief
+17:31 Recap and check
+
+Full command pack: (see the Command Pack on the channel's GitHub repository)
+
+Series playlist: (add the playlist link after creating it)
+
+Channel: https://www.youtube.com/@ThePacketPathWithPartha
+Subscribe: https://www.youtube.com/@ThePacketPathWithPartha?sub_confirmation=1
+Facebook: https://www.facebook.com/ThePacketPathWithPartha
+
+#OcNOS #SRMPLS #5GIPRAN

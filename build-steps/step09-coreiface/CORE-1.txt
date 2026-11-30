@@ -1,0 +1,92 @@
+! ===================================================================
+! STEP 9 - IP CORE HANDOFF (Option A)       node: CORE-1
+! platform: Huawei NE40E, VRP 8.180         AS 65100
+! loopback 10.255.0.7   simulated internet 203.0.113.1
+! eBGP to: RSG-1
+! ===================================================================
+! FIRST NON-OcNOS NODE OF THE BUILD. This is Huawei VRP: system-view
+! instead of configure terminal, 'quit' instead of 'exit', and a
+! two-stage commit like OcNOS but with different words around it.
+!
+! Option A is the simplest inter-AS handoff there is. The RSG puts its
+! side of the link INSIDE the INET-N6 VRF and speaks plain eBGP over
+! it. This core is an ordinary IP router: no MPLS, no VPN, no idea the
+! IPRAN has labels at all. Each side trusts the other with routes and
+! nothing else - which is exactly why it is the common choice at an
+! administrative boundary.
+!
+system-view
+!
+sysname CORE-1
+!
+! --- LoopBack0 is the router-id and iBGP source.
+interface LoopBack0
+ description CORE-1 router-id
+ ip address 10.255.0.7 255.255.255.255
+ quit
+!
+! --- LoopBack1 stands in for the internet / N6-SGi destination.
+!     A /32, NOT the /24 it looks like it should be: with both cores
+!     holding the same /24, each treats the other's address as directly
+!     connected and ARPs for it, and the far core becomes unreachable.
+interface LoopBack1
+ description Simulated Internet / N6-SGi destination
+ ip address 203.0.113.1 255.255.255.255
+ quit
+!
+! --- handoff to RSG-1 (eth4 on its side, in VRF INET-N6)
+interface Ethernet1/0/0
+ description eBGP handoff to RSG-1 (its VRF INET-N6)
+!     'undo dcn' is REQUIRED on every data port of this image. The
+!     port comes up in 'dcn mode vlan', which creates a .4094
+!     sub-interface and hijacks tagging. It PROMPTS [Y/N] - and an
+!     unanswered prompt eats the next line as its answer.
+ undo dcn
+ undo shutdown
+ ip address 10.0.57.2 255.255.255.252
+ quit
+!
+! --- the core-core link, carrying iBGP between the two cores
+interface Ethernet1/0/1
+ description core-core link to CORE-2
+ undo dcn
+ undo shutdown
+ ip address 10.0.78.1 255.255.255.252
+ quit
+!
+! --- a default route to nowhere, so the core has something to hand
+!     back to the IPRAN, and a null route covering the internet range.
+ip route-static 0.0.0.0 0.0.0.0 NULL0
+ip route-static 203.0.113.0 255.255.255.0 NULL0
+!
+bgp 65100
+ router-id 10.255.0.7
+!     iBGP to the other core - same AS, so next-hop-local is needed
+!     below or the RSG-learned next-hops would be unreachable there.
+ peer 10.0.78.2 as-number 65100
+ peer 10.0.78.2 description iBGP to CORE-2
+!     eBGP to RSG-1 - different AS (65100 vs 65000), so this is the
+!     administrative boundary.
+ peer 10.0.57.1 as-number 65000
+ peer 10.0.57.1 description eBGP to RSG-1
+ ipv4-family unicast
+!     advertise the internet destination and this core's loopback
+  network 203.0.113.1 255.255.255.255
+  network 203.0.113.0 255.255.255.0
+  network 10.255.0.7 255.255.255.255
+  peer 10.0.78.2 enable
+  peer 10.0.78.2 next-hop-local
+  peer 10.0.57.1 enable
+!     hand the IPRAN a default route - this is what makes the N6
+!     breakout work without the core advertising a full table.
+  peer 10.0.57.1 default-route-advertise
+  quit
+ quit
+!
+commit
+!
+return
+!
+! --- verify (expected results in MANUAL.html)
+display bgp peer
+display ip interface brief

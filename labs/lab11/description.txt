@@ -1,0 +1,83 @@
+We turn on gNMI streaming telemetry on all six OcNOS routers of our 5G IPRAN lab, then prove it from the NMS with gnmic, an exporter, Prometheus and a NETCONF test. Six routers go from silent to ipran_up = 1, and the numbers are on screen.
+
+What you will learn
+- Why the telemetry guard rails (sample interval, subscribe paths, CPU monitor) are set before the server is opened
+- How to enable the gNMI server on tcp/9339 with feature streaming-telemetry, and why commit comes before exit
+- What gnmic capabilities, Get and STREAM subscribe return, and what a model path looks like
+- How the pipeline fits together: gnmic, gnmi-exporter, Prometheus, Grafana
+- How gNMI (2 models here) differs from NETCONF (267 models) and why they do different jobs
+
+Lab context
+This is day 11 of a 12-video build of a 5G IPRAN SR-MPLS lab: 12 nodes in EVE-NG running OcNOS, NE40E and Linux. The scenario, topology, numbering plan and image limits are in the Lab Introduction video, so they are not repeated here.
+
+Prerequisites
+Lab Day 10 complete, all six OcNOS routers reachable from the console with no telemetry configured, and the NMS (192.168.146.30) running gnmic, gnmi-exporter, Prometheus and Grafana.
+
+Step by step
+1. CSG-1: run the pre-check, which prints nothing, then set the three telemetry limits.
+2. CSG-1: enable feature streaming-telemetry, set port 9339, commit, exit, end, write memory.
+3. CSG-1: filter the running-config again and see the five telemetry lines.
+4. CSG-2, ASG-1, ASG-2, RSG-1, RSG-2: type the identical block.
+5. NMS: set the variables G, R1, R2 and P, then run gnmic capabilities.
+6. NMS: run gnmic get on CSG-1 and RSG-1 and read counters by model path.
+7. NMS: run a STREAM subscription with a 10 second sample interval, then the ONCE subscription.
+8. NMS: check the exporter, ipran_up, the Prometheus queries and Grafana health.
+9. NMS: run the NETCONF test and compare 267 models with gNMI's two.
+
+Key commands
+All six routers:
+show running-config | include telemetry|port 9339
+telemetry minimum-sample-interval 10
+telemetry maximum-subscribe-paths 100
+telemetry cpu-monitor enable
+feature streaming-telemetry
+port 9339
+commit
+write memory
+NMS:
+gnmic -u ocnos -p ocnos --insecure --timeout 40s -e json_ietf -a 192.168.146.11:9339 capabilities
+gnmic ... get --path /interfaces/interface/state/counters
+gnmic ... subscribe --mode stream --stream-mode sample --sample-interval 10s --path /interfaces/interface/state/counters
+curl -s localhost:9273/metrics | grep ipran_up
+curl -s 'localhost:9090/api/v1/query?query=sum(ipran_up)'
+python3 /opt/netconf_test.py
+
+What good looks like
+- CSG-1 filter after write memory: feature streaming-telemetry, port 9339, maximum-subscribe-paths 100, minimum-sample-interval 10, cpu-monitor enable.
+- gnmic capabilities: gNMI version 0.8.0, models ipi-interface and ipi-platform, encodings JSON_IETF, JSON, PROTO.
+- gnmic get: counters returned by model path, source 192.168.146.11:9339 for CSG-1 and 192.168.146.15:9339 for RSG-1.
+- ipran_up is 1 for ASG-1, ASG-2, CSG-1, CSG-2, RSG-1 and RSG-2; sum(ipran_up) in Prometheus prints 6.
+- NETCONF: six routers NETCONF OK, caps=302, ipi-models=267.
+- The ONCE subscription printed only Terminated here; STREAM works.
+
+Common problems
+- Using show feature as the check: streaming-telemetry is not listed on this image. Use the running-config filter.
+- Typing exit before commit in the feature sub-mode can drop the commit.
+- Commit makes the server live; only write memory keeps it after a reload.
+- A short gnmic timeout against a 10 second sample interval makes STREAM look broken. Keep the timeout well above the interval.
+- ipran_up of 0 on one router: check its port 9339 line first.
+
+Chapters
+00:00 Introduction and outcomes
+00:51 Where the lab stands
+01:34 Concepts you need
+02:36 What you will see on screen
+03:22 How to follow along
+04:01 CSG-1: Pre-check and telemetry limits
+05:48 CSG-2: Config: limits, gNMI server, commit, save
+07:06 ASG-1: Config: limits, gNMI server, commit, save
+08:29 ASG-2: Config: limits, gNMI server, commit, save
+09:49 RSG-1: Config: limits, gNMI server, commit, save
+11:09 RSG-2: Config: limits, gNMI server, commit, save
+12:32 NMS: Toolchain notes and variables G, R1, R2, P
+22:28 Proof: what good looks like
+23:30 Recap and check
+
+Full command pack: (see the Command Pack on the channel's GitHub repository)
+Series playlist: (add the playlist link after creating it)
+
+Channel: https://www.youtube.com/@ThePacketPathWithPartha
+Subscribe: https://www.youtube.com/@ThePacketPathWithPartha?sub_confirmation=1
+Facebook: https://www.facebook.com/ThePacketPathWithPartha
+
+#gNMI #OcNOS #5GIPRAN

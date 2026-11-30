@@ -1,0 +1,86 @@
+Four separate VPNs now go onto the PEs of our 5G IPRAN lab: user plane, gNodeB OAM, clock and internet breakout. We configure every VRF on OcNOS, then prove that the VPNv4 table is no longer empty.
+
+What you will learn
+- What a VRF, a route distinguisher (RD) and a route target (RT) each do
+- How to bind an attachment circuit into a VRF without losing its address
+- Why redistribute connected under each BGP VRF address family is the line that advertises the service
+- Why the P routers hold no VRFs
+- How to prove an L3VPN with show ip vrf, the VPNv4 summary and the VRF route table
+
+Lab context
+This is day 7 of a 12-video build of a 5G IPRAN SR-MPLS lab: 12 nodes in EVE-NG running OcNOS, NE40E and Linux. The scenario, topology, numbering plan and image limits are in the Lab Introduction video, so they are not repeated here.
+
+Prerequisites
+Lab Day 6 complete: iBGP vpnv4 and L2VPN EVPN sessions Established on CSG-1, CSG-2, RSG-1 and RSG-2, all showing 0 prefixes, on top of the IS-IS SR-MPLS underlay with 8950 MTU.
+
+Step by step
+1. CSG-1: define 5G-N3, 5G-OM and 5G-SYNC with RD 10.255.0.1:31, :32, :33 and route-target both 65000:31, :32, :33. Commit 1.
+2. CSG-1: bind eth1, eth9 and eth10 into the VRFs (mtu 8950, ip vrf forwarding before ip address), add the BGP VRF address families with redistribute connected. Commit 2, then write memory.
+3. CSG-2: the same pattern with RD 10.255.0.2 and the 10.20.2.0, 10.21.2.0 and 10.23.2.0 circuits.
+4. ASG-1 and ASG-2: configure nothing, and check that no service VRF exists.
+5. RSG-1: four VRFs including INET-N6, two service loopbacks (loopback1 in 5G-SYNC, loopback2 in 5G-OM) and three circuits.
+6. RSG-2: only 5G-N3 and INET-N6, with eth6 and eth9 circuits.
+7. On each PE: show ip vrf, show ip bgp vpnv4 all summary and show ip route vrf 5G-N3.
+8. Compare the prefix counts with Day 6, where every session showed 0.
+
+Key commands
+CSG-1, CSG-2, RSG-1, RSG-2:
+ip vrf 5G-N3
+rd 10.255.0.1:31   (CSG-1 value)
+route-target both 65000:31
+commit
+interface eth1
+ip vrf forwarding 5G-N3
+ip address 10.20.1.1/29   (CSG-1 value)
+router bgp 65000
+address-family ipv4 vrf 5G-N3
+redistribute connected
+show ip vrf
+show ip bgp vpnv4 all summary
+show ip route vrf 5G-N3
+ASG-1, ASG-2:
+show running-config | include ip vrf
+
+What good looks like
+- CSG-1 show ip vrf: 5G-N3 on eth1, 5G-OM on eth9, 5G-SYNC on eth10, RDs 10.255.0.1:31, :32, :33.
+- CSG-1 VPNv4 summary: three Established sessions, PfxRcd 2 from 10.255.0.2, 3 from 10.255.0.5, 1 from 10.255.0.6.
+- CSG-1 show ip route vrf 5G-N3: C 10.20.1.0/29, and B routes for 10.20.2.0/29, 10.30.1.0/30 and 10.30.2.0/30.
+- ASG-1 and ASG-2: only the management VRF is listed.
+- RSG-2 5G-N3 table: no 5G-OM or 5G-SYNC prefixes, because their route targets differ.
+
+Common problems
+- The VPNv4 counts stay at 0: redistribute connected is missing under the address family ipv4 vrf.
+- The interface has no address: ip vrf forwarding was typed after ip address and wiped it.
+- Commit fails on a VRF name: the VRF definitions must be committed before interfaces and BGP use them.
+- Routes do not arrive: check the route target. The RD does not control import.
+- A VRF loopback must be created as loopbackN on this image.
+
+Chapters
+00:00 Introduction and outcomes
+00:52 Where the lab stands
+01:38 Concepts you need
+02:48 What you will see on screen
+03:30 How to follow along
+04:04 CSG-1: Terminal setup and baseline running-config
+07:38 CSG-2: Config: three VRFs, commit 1
+10:58 ASG-1: P router: no VRFs configured
+11:19 ASG-2: P router: no VRFs configured
+11:39 RSG-1: Config: four VRFs incl. INET-N6, commit 1
+15:56 RSG-2: Config: 5G-N3 and INET-N6, commit 1
+18:46 CSG-1: Verify: VRFs, VPNv4, 5G-N3 routes
+19:20 CSG-2: Verify: VRFs, VPNv4, 5G-N3 routes
+19:53 ASG-1: Verify: only the management VRF
+20:11 ASG-2: Verify: only the management VRF
+20:29 RSG-1: Verify: VRFs, VPNv4, 5G-N3 routes
+21:02 RSG-2: Verify: VRFs, VPNv4, 5G-N3 routes
+21:38 Proof: what good looks like
+22:33 Recap and check
+
+Full command pack: (see the Command Pack on the channel's GitHub repository)
+Series playlist: (add the playlist link after creating it)
+
+Channel: https://www.youtube.com/@ThePacketPathWithPartha
+Subscribe: https://www.youtube.com/@ThePacketPathWithPartha?sub_confirmation=1
+Facebook: https://www.facebook.com/ThePacketPathWithPartha
+
+#MPLSL3VPN #OcNOS #5GIPRAN

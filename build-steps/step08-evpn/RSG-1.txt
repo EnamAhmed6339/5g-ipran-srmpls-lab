@@ -1,0 +1,90 @@
+! ===================================================================
+! STEP 8 - EVPN SERVICES                    node: RSG-1
+! role: RSG   loopback: 10.255.0.5
+! services: E-LAN vpn-id 100 on eth8
+! ===================================================================
+! Day 7 carried IP prefixes between sites. Today the same BGP sessions
+! carry MAC addresses instead - Ethernet services over the SR core.
+!
+! Two shapes, and the difference matters:
+!   E-LAN  - a multipoint broadcast domain. Three PEs, one VLAN, any
+!            site reaching any other. MACs are LEARNED and advertised.
+!   E-Line - a point-to-point pseudowire (EVPN-VPWS). Two endpoints
+!            cross-connected by ID; no MAC learning at all, because
+!            there is only ever one place a frame can go.
+!
+! THREE COMMITS. The chain is: MAC-VRF <- EVI <- access circuit, and
+! each link references the one before it BY NAME.
+!
+! NOTE two limits of this image, both checked on the live nodes:
+!   - forwarding does not work; today is a control-plane exercise.
+!   - the E-Line VPWS xconnect does not form AT ALL. It commits without
+!     error and then produces no AC binding, no xconnect and no tunnel.
+!     The E-LAN half works properly. The E-Line is configured anyway so
+!     the limitation is visible rather than hidden.
+!
+enable
+configure terminal
+!
+! --- COMMIT 1 of 3: enable EVPN, set the tunnel source, define MAC-VRFs
+evpn mpls enable
+! --- the source address for EVPN MPLS tunnels. REQUIRED: without it the
+!     EVI never advertises and every xconnect stays Destination=NONE,
+!     with no error anywhere to say so.
+evpn mpls vtep-ip-global 10.255.0.5
+!
+!     the E-LAN MAC-VRF - a MAC table, the layer-2 equivalent of a VRF
+mac vrf MV-ELAN-100
+ description EVPN E-LAN MAC-VRF (DC-5GC)
+ rd 10.255.0.5:100
+ route-target both 65000:100
+!     vlan-based: one VLAN maps to one EVI, the simplest service type
+ evpn-vlan-service vlan-based
+ exit
+!
+commit
+!
+! --- COMMIT 2 of 3: the EVIs
+evpn mpls id 100
+ evi-name DC-5GC
+!     binding the EVI to its MAC-VRF is what makes it originate BGP
+!     EVPN routes at all. Omit this and everything still 'works':
+!     the EVI exists, the AC binds, the xconnect appears - and not
+!     one route is ever advertised.
+ host-reachability-protocol evpn-bgp MV-ELAN-100
+ exit
+!
+commit
+!
+! --- COMMIT 3 of 3: the access circuits
+!     Single-tag L2 sub-interfaces, NOT untagged routed ports as on
+!     day 7. The platform's EVPN access model matches on a single VLAN
+!     tag, and an untagged physical-port AC is refused at commit.
+!     The PARENT port stays in router mode on purpose: making it a
+!     switchport too swallows frames before the sub-interface sees them.
+interface eth8
+ description EVPN E-LAN access port (5GC broadcast domain)
+ no shutdown
+ exit
+interface eth8.100 switchport
+ encapsulation dot1q 100
+ access-if-evpn
+  map vpn-id 100
+  exit
+ exit
+!
+commit
+!
+end
+write memory
+!
+! --- verify (expected results in MANUAL.html)
+show evpn mpls
+! the resolved network tunnels to the remote PEs:
+show evpn mpls tunnel
+! the VPWS table. On this image it stays EMPTY - see the manual. The
+! E-Line EVI commits cleanly and then produces nothing at all, which is
+! a DEMO_VM limitation rather than a configuration fault.
+show evpn mpls xconnect
+! the EVPN address family should now carry routes, where day 6 had none:
+show bgp l2vpn evpn summary

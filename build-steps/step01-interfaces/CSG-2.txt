@@ -1,0 +1,56 @@
+! ===================================================================
+! STEP 1 - interfaces and addressing        node: CSG-2
+! role: CSG   loopback: 10.255.0.2   OOB: 192.168.146.12
+! ===================================================================
+! OcNOS is transactional: nothing takes effect until 'commit'.
+! If you make a mistake before committing, use 'abort transaction'.
+! 'commit' writes the RUNNING config only - 'write memory' at the
+! end is what survives a node restart.
+!
+enable
+configure terminal
+!
+! --- identity
+hostname CSG-2
+!
+! --- out-of-band management (this is what restores SSH access)
+interface eth0
+ description OOB-DCN to Management Cloud (NETCONF/gNMI/SSH)
+ ip address 192.168.146.12/24
+ exit
+!
+! --- router loopback: the SR node identifier and BGP source.
+!     'secondary' is required - lo already carries 127.0.0.1/8.
+interface lo
+ ip address 10.255.0.2/32 secondary
+ exit
+!
+! --- SR-MPLS core links
+!     MTU 8950 is mandatory, not cosmetic: the EVE-NG bridges are
+!     9000 and IS-IS pads its hellos to the interface MTU, so any
+!     larger value kills the adjacency in step 2 with no error.
+interface eth2
+ description SR core link to ASG-2 (eth1)
+ ip address 10.0.24.2/30
+ mtu 8950
+ no shutdown
+ exit
+interface eth3
+ description SR core link to CSG-1 (eth3)
+ ip address 10.0.12.2/30
+ mtu 8950
+ no shutdown
+ exit
+!
+commit
+!
+! --- persist, then confirm
+end
+write memory
+!
+! --- verify (expected results are in MANUAL.html)
+show ip interface brief
+show interface eth2
+show interface eth3
+ping ip 10.0.24.1 source 10.0.24.2
+ping ip 10.0.12.1 source 10.0.12.2

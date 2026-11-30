@@ -1,0 +1,14 @@
+# Build artefacts and media - the videos live on YouTube, not in git
+*.mp4
+*.wav
+*.mp3
+*.pptx
+*.png
+*.jpg
+
+# Lab/session scratch
+*.log
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

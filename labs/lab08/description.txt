@@ -1,0 +1,91 @@
+Day 7 put IP prefixes into VPNs. Today the same BGP sessions carry Ethernet services: an E-LAN across three routers and an E-Line between the two cell site routers, configured on OcNOS and checked from all six routers.
+
+What you will learn
+- What a MAC-VRF and an EVI are, and how host-reachability-protocol evpn-bgp binds them
+- How an E-LAN (multipoint) differs from an E-Line (point to point with mirrored IDs)
+- How to build tagged access circuits with access-if-evpn and map vpn-id
+- Why evpn mpls vtep-ip-global matters
+- How to read show evpn mpls, the tunnel table, the xconnect table and the l2vpn evpn summary
+- Why P routers and non-member PEs show that EVPN is not enabled
+
+Lab context
+This is day 8 of a 12-video build of a 5G IPRAN SR-MPLS lab: 12 nodes in EVE-NG running OcNOS, NE40E and Linux. The scenario, topology, numbering plan and image limits are in the Lab Introduction video, so they are not repeated here.
+
+Prerequisites
+Lab Day 7 complete: the SR-MPLS core and the L3VPNs are up, and iBGP between CSG-1, CSG-2, RSG-1 and RSG-2 has the l2vpn evpn address family activated with no prefixes yet.
+
+Step by step
+1. CSG-1, commit 1: evpn mpls enable, VTEP source 10.255.0.1, MAC-VRFs MV-ELAN-100 and MV-ELINE-200 with RD, route target 65000:100 and 65000:200, vlan-based.
+2. CSG-1, commit 2: EVI 100 (DC-5GC) bound to MV-ELAN-100, and E-Line EVI 201 with target-mpls-id 202 (XN-ELINE) bound to MV-ELINE-200.
+3. CSG-1, commit 3: eth8.100 mapped to vpn-id 100 and eth11.200 mapped to vpn-id 201, both as dot1q sub-interfaces.
+4. CSG-2: the same three commits with VTEP 10.255.0.2 and the mirrored E-Line ID 202 with target 201, then write memory.
+5. ASG-1 and ASG-2: nothing to configure, they are P routers.
+6. RSG-1: the E-LAN only, with VTEP 10.255.0.5, EVI 100 and eth8.100, then write memory.
+7. RSG-2: not a member of either service, nothing configured.
+8. Verify on all six routers with show evpn mpls, and on the three EVPN routers also the tunnel, xconnect and BGP summary.
+
+Key commands
+CSG-1, CSG-2, RSG-1:
+evpn mpls enable
+evpn mpls vtep-ip-global 10.255.0.1   (CSG-1 value)
+mac vrf MV-ELAN-100
+route-target both 65000:100
+evpn mpls id 100
+host-reachability-protocol evpn-bgp MV-ELAN-100
+interface eth8.100 switchport
+encapsulation dot1q 100
+access-if-evpn
+map vpn-id 100
+CSG-1 only:
+evpn mpls id 201 xconnect target-mpls-id 202
+Verification on all six:
+show evpn mpls
+show evpn mpls tunnel
+show evpn mpls xconnect
+show bgp l2vpn evpn summary
+
+What good looks like
+- CSG-1 show evpn mpls: three entries, DC-5GC network ports to 10.255.0.5 and 10.255.0.2, and access port eth8.100.
+- show evpn mpls tunnel: both tunnels Resolved, evpn-id 100.
+- CSG-1 xconnect: VPN-ID 201, XN-ELINE, remote 202, eth11.200, PE-IP 10.255.0.2, NW-SET.
+- CSG-1 l2vpn evpn summary: three Established sessions, prefixes 2 from 10.255.0.2, 1 from 10.255.0.5, 0 from 10.255.0.6.
+- RSG-1 xconnect: zero entries.
+- ASG-1, ASG-2, RSG-2: % Evpn mpls is not Enabled !
+- No traffic test is shown. This lab is judged on the control plane.
+
+Common problems
+- Nothing is advertised: evpn mpls vtep-ip-global or host-reachability-protocol evpn-bgp is missing, and neither gives an error.
+- The E-Line IDs must be mirrored: local 201 with target 202 on one side, local 202 with target 201 on the other.
+- EVPN access circuits are tagged sub-interfaces; untagged routed ports are for the Day 7 L3VPNs.
+- Keep the parent port in router mode, do not make it a switchport as well.
+- Commit in order: MAC-VRFs, then EVIs, then access circuits.
+
+Chapters
+00:00 Introduction and outcomes
+00:48 Where the lab stands
+01:30 Concepts you need
+02:42 What you will see on screen
+03:18 How to follow along
+03:52 CSG-1: Terminal setup and baseline running-config
+07:05 CSG-2: Config: VTEP source, two MAC-VRFs, commit 1
+10:06 ASG-1: P router: no EVPN configuration
+10:18 ASG-2: P router: no EVPN configuration
+10:33 RSG-1: Pre-check, then E-LAN MAC-VRF, commit 1
+12:26 RSG-2: Not a member of either service: nothing configured
+12:51 CSG-1: Verify: EVPN entries, tunnels, xconnect, BGP
+13:31 CSG-2: Verify: EVPN entries, tunnels, xconnect, BGP
+14:12 ASG-1: Verify: EVPN is not enabled
+14:30 ASG-2: Verify: EVPN is not enabled
+14:48 RSG-1: Verify: E-LAN tunnels, empty xconnect, BGP
+15:28 RSG-2: Verify: EVPN is not enabled
+15:49 Proof: what good looks like
+16:51 Recap and check
+
+Full command pack: (see the Command Pack on the channel's GitHub repository)
+Series playlist: (add the playlist link after creating it)
+
+Channel: https://www.youtube.com/@ThePacketPathWithPartha
+Subscribe: https://www.youtube.com/@ThePacketPathWithPartha?sub_confirmation=1
+Facebook: https://www.facebook.com/ThePacketPathWithPartha
+
+#EVPN #OcNOS #5GIPRAN

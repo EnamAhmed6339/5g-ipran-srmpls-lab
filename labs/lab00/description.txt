@@ -1,0 +1,53 @@
+Over twelve real configuration sessions we build a complete 5G mobile backhaul network, starting from blank routers and ending with a fully verified, monitored transport network. This video is the introduction: what the lab is, how it is designed, and what each of the twelve videos covers, so you can follow along and build the same lab yourself.
+
+What you will learn in this series
+- How a 5G transport network is layered: cell site, access, aggregation, service edge, IP core
+- IS-IS Level-2 and SR-MPLS on OcNOS, with TI-LFA fast reroute and Flexible Algorithm
+- BGP overlay for VPNv4 and EVPN, four L3VPN services and an EVPN E-LAN and E-Line
+- Option-A hand-off to Huawei NE40E core routers, and eBGP to a UPF running FRR
+- Telemetry with gNMI, Prometheus and Grafana, NETCONF, and an end-to-end service test matrix
+
+The lab in one paragraph
+Twelve nodes in EVE-NG on VMware: six IP Infusion OcNOS routers (CSG-1, CSG-2, ASG-1, ASG-2, RSG-1, RSG-2), two Huawei NE40E core routers (CORE-1, CORE-2) and three Linux hosts acting as gNodeB, UPF (FRR) and network management system. Nine core links carry IS-IS and SR-MPLS. Console access is through MobaXterm.
+
+Design numbers used throughout
+SRGB 16000-23999, SRLB 24000-24999. Loopbacks 10.255.0.1 to 10.255.0.8. Prefix-SID index equals the node number, so the label is 16000 plus the index. Flex-Algo 128 (minimum delay) uses 100 plus the index, Flex-Algo 129 (IGP metric, avoiding BLUE links) uses 200 plus the index. Core links are /30 with MTU 8950. AS numbers: IPRAN 65000, core 65100, UPF 65200. Four VRFs: 5G-N3, 5G-OM, 5G-SYNC and INET-N6, with route targets 65000:31 to 65000:34.
+
+The twelve videos
+1. Interfaces and addressing
+2. IS-IS Level-2
+3. SR-MPLS
+4. TI-LFA fast reroute
+5. Flexible Algorithm
+6. BGP overlay: VPNv4 and EVPN
+7. L3VPN services
+8. EVPN services
+9. IP core hand-off (Option-A)
+10. CE routing: UPF with FRR
+11. Telemetry, NETCONF and the NMS
+12. End-to-end validation and final report
+
+Two limits of this lab image, stated up front
+Routed dot1q sub-interfaces do not demultiplex on this OcNOS image, so service attachment circuits are untagged routed ports. The EVPN data plane does not forward on this image, so the EVPN video covers the control plane. Neither changes the design or the commands you learn.
+
+How every video is organised
+Introduction and outcomes, a short concepts section, the build with on-screen captions naming the node and step, then proof and recap.
+
+Chapters
+00:00 Welcome
+00:15 What this series is
+00:51 The 5G backhaul scenario
+01:56 The topology
+02:46 Platforms and tools
+03:36 The design in numbers
+05:06 The twelve-video roadmap
+05:55 How every video is organised
+06:41 Two limits of this lab image
+07:32 Before Day 1
+
+Series playlist: (add the playlist link after creating it)
+Channel: https://www.youtube.com/@ThePacketPathWithPartha
+Subscribe: https://www.youtube.com/@ThePacketPathWithPartha?sub_confirmation=1
+Facebook page: https://www.facebook.com/ThePacketPathWithPartha
+
+#SegmentRouting #SRMPLS #5GTransport

@@ -1,0 +1,73 @@
+! ===================================================================
+! STEP 11 - MODEL-DRIVEN TELEMETRY          node: CSG-2
+! role: CSG   loopback: 10.255.0.2
+! gNMI server: tcp/9339   NETCONF: tcp/830 (already on)
+! ===================================================================
+! Ten days of building, and every check so far has been a human
+! reading a 'show' command. That does not scale past a lab: nobody
+! watches sixty routers by hand, and screen-scraped CLI text breaks
+! the moment a release changes a column.
+!
+! Today the router starts publishing structured, modelled state that
+! a machine can consume - the same data, but as YANG-defined objects
+! over gRPC instead of as formatted text.
+!
+! Two protocols, two jobs, and it is worth being precise about which
+! is which:
+!   gNMI    - the TELEMETRY plane. Reads operational state, fast and
+!             repeatedly. That is what is switched on below.
+!   NETCONF - the CONFIG plane. Reads and writes configuration.
+!             Already enabled on this image; used from the NMS.
+!
+! --- where we are starting from: nothing. This should print no
+!     telemetry lines at all, which is the point of running it.
+!
+!     Note the filter: 'include telemetry' alone would MISS the port
+!     line, because 'port 9339' does not contain the word telemetry.
+!     Filtering on both is the difference between verifying the
+!     server is enabled and verifying it is enabled on the right port.
+show running-config | include telemetry|port 9339
+!
+enable
+configure terminal
+!
+! --- guard rails BEFORE the server is opened.
+!
+! A gNMI collector asks for paths at an interval of its choosing, and
+! an over-eager one can ask a router to walk large subtrees far more
+! often than it can afford. These two limits are the router's answer:
+! they bound what it will agree to, rather than trusting the client.
+!
+! The floor on sample interval defaults to 90s on a standard platform,
+! which would refuse the 15s polling the NMS actually does - so it is
+! lowered deliberately here, not left at the default by oversight.
+telemetry minimum-sample-interval 10
+! Cap the total number of subscribed paths across all VRFs, so no
+! single collector can enumerate the whole data tree at speed.
+telemetry maximum-subscribe-paths 100
+! Let the telemetry subsystem watch its own CPU cost and back off
+! under load. Telemetry exists to report problems, not to cause them.
+telemetry cpu-monitor enable
+!
+! --- the gNMI server itself. This drops into a sub-mode; the only
+!     things configurable in it are the port, TLS, and the gRPC
+!     tunnel server. There is no sensor-group or destination-group
+!     hierarchy on this platform because it does not dial out - the
+!     collector connects to the router, never the other way round.
+feature streaming-telemetry
+! 9339 is the IANA-assigned gNMI port. 'port' here is explicitly the
+! INSECURE gRPC port - see the manual for why that is a lab choice
+! and what production does instead.
+ port 9339
+!
+commit
+ exit
+!
+end
+write memory
+!
+! --- verify (expected results in MANUAL.html)
+! Note what is NOT used here: 'show feature' does not list
+! streaming-telemetry on this image, so it would look like a failure.
+! The running-config and a listening socket are the real evidence.
+show running-config | include telemetry|port 9339

@@ -1,0 +1,61 @@
+! ===================================================================
+! STEP 4 - TI-LFA FAST REROUTE              node: RSG-1
+! role: RSG   loopback: 10.255.0.5
+! 3 core links, to: ASG-1, ASG-2, RSG-2
+! ===================================================================
+! Day 3 gave every loopback a label and a primary path. A primary path
+! is only half the job: when a link fails, IS-IS still has to reconverge,
+! and traffic is dropped for as long as that takes - typically hundreds
+! of milliseconds, which a 5G RAN notices.
+!
+! TI-LFA precomputes the backup BEFORE the failure. Each prefix gets a
+! repair path installed in the FIB alongside the primary, so the local
+! router switches over in tens of milliseconds without waiting for the
+! IGP to converge. Segment routing is what makes it always possible:
+! the repair traffic is source-routed along the post-convergence path
+! using a label stack, so it works even where a classic LFA has no
+! loop-free neighbour to hand off to.
+!
+! ONE commit today - everything below sits inside the IS-IS instance and
+! references only configuration that day 3 already committed.
+!
+enable
+configure terminal
+!
+router isis 1
+!
+! --- TI-LFA itself, for level-2 IPv4.
+!     This is the topology-independent repair: the backup is expressed
+!     as a label stack toward a P node and then a Q node, which always
+!     exists in a connected topology.
+ fast-reroute ti-lfa level-2 proto ipv4
+!
+! --- compute a backup for EVERY prefix, not just a summary set.
+!     'all' rather than a route-map: in a lab this size there is no
+!     reason to protect only some prefixes, and 'all' makes the result
+!     easy to check - no prefix should be left without a backup.
+ fast-reroute per-prefix level-2 proto ipv4 all
+!
+! --- microloop avoidance.
+!     TI-LFA fixes the 50ms after a failure. Microloops are the opposite
+!     problem: during reconvergence, routers update at different times,
+!     and two neighbours can briefly disagree and bounce packets between
+!     each other. This installs the post-convergence path via an explicit
+!     SR path first, then converges normally.
+ microloop-avoidance segment-routing level-2 proto ipv4
+ exit
+!
+commit
+!
+end
+write memory
+!
+! --- verify (expected results in MANUAL.html)
+! P/Q nodes are the proof the repair is a real TI-LFA computation and
+! not a degenerate one-hop fallback:
+show isis tilfa pq
+! the per-route LFA computation, with the distance to each destination:
+show isis lfa-debug
+! the real proof: every FEC now carries a 'Backup Cross connect' leaving
+! by a DIFFERENT interface from the primary, plus a Bypass LSP.
+show mpls ftn-table

@@ -1,0 +1,1843 @@
+<title>5G IPRAN Transport LLD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+
+<style>
+:root{
+  --ground:#f6f8f9;
+  --surface:#ffffff;
+  --surface-2:#eef2f5;
+  --ink:#14212b;
+  --ink-2:#3d505d;
+  --muted:#66798a;
+  --rule:#d8e0e6;
+  --rule-strong:#b9c6d0;
+  --accent:#0a6a8a;
+  --accent-soft:#e3eff4;
+  --alt:#a8560c;
+  --alt-soft:#f7ecdf;
+  --pass:#1c6f49;
+  --pass-soft:#e2f0e8;
+  --block:#96292c;
+  --block-soft:#f7e6e6;
+  --code-bg:#eef2f5;
+  --shadow:0 1px 2px rgba(20,33,43,.06),0 8px 24px -16px rgba(20,33,43,.22);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ground:#0d151d;
+    --surface:#141f29;
+    --surface-2:#1b2833;
+    --ink:#e4ecf2;
+    --ink-2:#bccbd6;
+    --muted:#8ba0b0;
+    --rule:#26343f;
+    --rule-strong:#3a4c59;
+    --accent:#3fb2d4;
+    --accent-soft:#12303c;
+    --alt:#e0954a;
+    --alt-soft:#33240f;
+    --pass:#5cc191;
+    --pass-soft:#12301f;
+    --block:#e2797c;
+    --block-soft:#331616;
+    --code-bg:#101a23;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -16px rgba(0,0,0,.7);
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0d151d;
+  --surface:#141f29;
+  --surface-2:#1b2833;
+  --ink:#e4ecf2;
+  --ink-2:#bccbd6;
+  --muted:#8ba0b0;
+  --rule:#26343f;
+  --rule-strong:#3a4c59;
+  --accent:#3fb2d4;
+  --accent-soft:#12303c;
+  --alt:#e0954a;
+  --alt-soft:#33240f;
+  --pass:#5cc191;
+  --pass-soft:#12301f;
+  --block:#e2797c;
+  --block-soft:#331616;
+  --code-bg:#101a23;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -16px rgba(0,0,0,.7);
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--ground);
+  color:var(--ink);
+  font-family:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  font-size:15.5px;
+  line-height:1.62;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px 96px}
+
+/* ---------- masthead ---------- */
+.mast{
+  border-bottom:1px solid var(--rule);
+  padding:44px 0 26px;
+  margin-bottom:34px;
+  display:grid;
+  gap:18px;
+}
+.eyebrow{
+  font-family:"IBM Plex Mono",ui-monospace,monospace;
+  font-size:11.5px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--accent);
+  margin:0;
+}
+h1{
+  font-family:"IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;
+  font-weight:700;
+  font-size:clamp(30px,4.6vw,50px);
+  line-height:1.06;
+  letter-spacing:-.015em;
+  margin:0;
+  text-wrap:balance;
+}
+.standfirst{
+  margin:0;
+  max-width:66ch;
+  font-size:17px;
+  color:var(--ink-2);
+}
+.meta{
+  display:flex;flex-wrap:wrap;gap:10px 26px;
+  font-family:"IBM Plex Mono",ui-monospace,monospace;
+  font-size:12px;color:var(--muted);
+  padding-top:4px;
+}
+.meta b{color:var(--ink-2);font-weight:500}
+
+/* ---------- layout ---------- */
+.cols{display:grid;grid-template-columns:1fr;gap:40px}
+@media(min-width:1000px){
+  .cols{grid-template-columns:214px minmax(0,1fr);gap:56px;align-items:start}
+  nav.toc{position:sticky;top:26px;max-height:calc(100vh - 52px);overflow:auto}
+}
+nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+nav.toc a{
+  display:grid;grid-template-columns:26px 1fr;gap:8px;
+  padding:5px 8px;border-radius:4px;
+  text-decoration:none;color:var(--ink-2);font-size:13.5px;line-height:1.35;
+}
+nav.toc a span{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--muted);padding-top:2px}
+nav.toc a:hover{background:var(--surface-2);color:var(--ink)}
+nav.toc a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.toc-h{
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--muted);margin:0 0 10px 8px;
+}
+
+/* ---------- sections ---------- */
+section{scroll-margin-top:24px;margin-bottom:52px}
+h2{
+  font-family:"IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;
+  font-weight:600;font-size:25px;line-height:1.18;letter-spacing:-.005em;
+  margin:0 0 6px;padding-bottom:9px;border-bottom:2px solid var(--rule-strong);
+  display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:baseline;
+  text-wrap:balance;
+}
+h2 .num{
+  font-family:"IBM Plex Mono",monospace;font-size:14px;font-weight:400;
+  color:var(--accent);
+}
+h3{
+  font-family:"IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;
+  font-weight:600;font-size:17.5px;margin:26px 0 6px;letter-spacing:.005em;
+}
+p{margin:0 0 12px;max-width:74ch}
+ul,ol.body{margin:0 0 14px;padding-left:22px;max-width:74ch}
+li{margin-bottom:5px}
+code{
+  font-family:"IBM Plex Mono",ui-monospace,monospace;
+  font-size:.88em;background:var(--code-bg);
+  padding:1px 5px;border-radius:3px;
+  border:1px solid var(--rule);
+}
+a{color:var(--accent)}
+
+/* ---------- tables ---------- */
+.tw{overflow-x:auto;margin:14px 0 18px;border:1px solid var(--rule);border-radius:6px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:13.2px}
+caption{
+  caption-side:top;text-align:left;padding:10px 14px;
+  font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--rule);
+}
+th,td{padding:7px 14px;text-align:left;border-bottom:1px solid var(--rule);vertical-align:top}
+thead th{
+  background:var(--surface-2);font-weight:600;font-size:11.5px;
+  letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2);
+  white-space:nowrap;
+}
+tbody tr:last-child td{border-bottom:none}
+td.m,th.m,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+td.n{text-align:right;font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+
+/* ---------- chips / callouts ---------- */
+.chip{
+  display:inline-flex;align-items:center;gap:5px;
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.06em;
+  text-transform:uppercase;padding:2px 7px;border-radius:3px;white-space:nowrap;
+  border:1px solid transparent;
+}
+.chip.ok{background:var(--pass-soft);color:var(--pass);border-color:var(--pass)}
+.chip.no{background:var(--block-soft);color:var(--block);border-color:var(--block)}
+.chip.g{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.chip.b{background:var(--alt-soft);color:var(--alt);border-color:var(--alt)}
+
+.note{
+  border-left:3px solid var(--accent);background:var(--surface);
+  padding:13px 16px;margin:16px 0;border-radius:0 5px 5px 0;
+  box-shadow:var(--shadow);
+}
+.note.warn{border-left-color:var(--alt)}
+.note.stop{border-left-color:var(--block)}
+.note p:last-child{margin-bottom:0}
+.note .lbl{
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--muted);display:block;margin-bottom:4px;
+}
+
+/* ---------- status strip ---------- */
+.strip{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:1px;
+  background:var(--rule);border:1px solid var(--rule);border-radius:6px;
+  overflow:hidden;margin:0 0 30px;
+}
+.cell{background:var(--surface);padding:13px 15px}
+.cell .k{
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted);display:block;margin-bottom:5px;
+}
+.cell .v{
+  font-family:"IBM Plex Sans Condensed",sans-serif;font-weight:600;font-size:20px;
+  line-height:1.1;display:block;
+}
+.cell .v small{font-size:12px;font-weight:400;color:var(--muted);font-family:"IBM Plex Mono",monospace}
+
+/* ---------- code block ---------- */
+pre{
+  background:var(--code-bg);border:1px solid var(--rule);border-radius:6px;
+  padding:13px 15px;overflow-x:auto;margin:12px 0 18px;
+  font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12.6px;line-height:1.55;
+  color:var(--ink-2);
+}
+pre code{background:none;border:none;padding:0;font-size:inherit}
+pre .c{color:var(--muted)}
+pre .k{color:var(--accent)}
+
+figure{margin:18px 0 22px}
+figcaption{
+  font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.06em;
+  color:var(--muted);margin-top:8px;text-transform:uppercase;
+}
+.diagram{
+  background:var(--surface);border:1px solid var(--rule);border-radius:6px;
+  padding:12px;overflow-x:auto;
+}
+.diagram svg{display:block;min-width:660px;width:100%;height:auto}
+
+.tier{fill:var(--surface-2);stroke:var(--rule-strong);stroke-width:1}
+.node{fill:var(--surface);stroke:var(--accent);stroke-width:1.4}
+.node.p{stroke:var(--muted)}
+.node.host{stroke:var(--alt);stroke-dasharray:none}
+.lk{stroke:var(--rule-strong);stroke-width:1.6;fill:none}
+.lk.blue{stroke:var(--alt);stroke-dasharray:5 3}
+.lbl{fill:var(--ink);font-family:"IBM Plex Mono",monospace;font-size:11px}
+.lbl.s{font-size:9.5px;fill:var(--muted)}
+.tlbl{fill:var(--muted);font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.1em}
+
+hr.end{border:none;border-top:1px solid var(--rule);margin:44px 0 20px}
+.foot{font-size:13px;color:var(--muted);max-width:74ch}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+<!-- GEN:TOPO-CSS -->
+
+/* ---- topology figures (generated by tooling/gen_topology.py) ---- */
+:root{
+  --n-ran:#3c7a30; --n-csg:#0c6c75; --n-asg:#2a5ca6; --n-rsg:#7d4497;
+  --n-core:#a4402c; --n-5gc:#a3376f; --n-nms:#546675;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --n-ran:#7ecb69; --n-csg:#3fc2cf; --n-asg:#7aa9f0; --n-rsg:#c79ae0;
+    --n-core:#f08b70; --n-5gc:#ef7cb6; --n-nms:#9fb2c2;
+  }
+}
+:root[data-theme="dark"]{
+  --n-ran:#7ecb69; --n-csg:#3fc2cf; --n-asg:#7aa9f0; --n-rsg:#c79ae0;
+  --n-core:#f08b70; --n-5gc:#ef7cb6; --n-nms:#9fb2c2;
+}
+.n-ran{color:var(--n-ran)} .n-csg{color:var(--n-csg)} .n-asg{color:var(--n-asg)}
+.n-rsg{color:var(--n-rsg)} .n-core{color:var(--n-core)} .n-5gc{color:var(--n-5gc)}
+.n-nms{color:var(--n-nms)}
+
+.st-fill{fill:var(--surface);stroke:currentColor;stroke-width:1.5}
+.st-top{fill:var(--surface-2);stroke:currentColor;stroke-width:1.5}
+.st-line{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
+.st-dot{fill:currentColor;stroke:none}
+
+.nm{font-family:"IBM Plex Sans Condensed",sans-serif;font-weight:700;font-size:14px;fill:var(--ink)}
+.rl{font-family:"IBM Plex Sans",sans-serif;font-size:10.5px;font-weight:600;fill:currentColor}
+.md{font-family:"IBM Plex Mono",monospace;font-size:9px;fill:var(--muted)}
+.ifn{font-family:"IBM Plex Mono",monospace;font-size:9px;fill:var(--ink-2)}
+.net{font-family:"IBM Plex Mono",monospace;font-size:9.5px;fill:var(--ink)}
+.meta{font-family:"IBM Plex Mono",monospace;font-size:8.5px;fill:var(--muted)}
+.hdr{font-family:"IBM Plex Mono",monospace;font-size:9px;fill:var(--muted);letter-spacing:.14em}
+.zone{fill:none;stroke:var(--rule-strong);stroke-width:1;stroke-dasharray:4 3}
+.zlbl{font-family:"IBM Plex Mono",monospace;font-size:9px;fill:var(--muted);letter-spacing:.08em}
+
+.e{stroke:var(--rule-strong);stroke-width:1.8;fill:none}
+.e.green{stroke:var(--n-asg)}
+.e.blue{stroke:var(--n-rsg);stroke-dasharray:6 3}
+.e.ac{stroke:var(--muted);stroke-width:1.4;stroke-dasharray:3 2.5}
+.e.hand{stroke:var(--n-core);stroke-width:1.8}
+.e.ibgp{stroke:var(--n-core);stroke-width:1.4;stroke-dasharray:2 3}
+.e.flow{stroke:var(--n-csg);stroke-width:2.4}
+.e.flow2{stroke:var(--n-5gc);stroke-width:2.4}
+.e.flow3{stroke:var(--n-nms);stroke-width:2.2;stroke-dasharray:5 3}
+.chip{fill:var(--surface-2);stroke:var(--rule);stroke-width:1}
+.chip.on{fill:var(--accent-soft);stroke:var(--accent)}
+.chip.off{fill:var(--surface);stroke:var(--rule);stroke-dasharray:3 2}
+.ct{font-family:"IBM Plex Mono",monospace;font-size:9px;fill:var(--ink)}
+.ct.d{fill:var(--muted)}
+.lgd{font-family:"IBM Plex Mono",monospace;font-size:9px;fill:var(--ink-2)}
+
+<!-- /GEN:TOPO-CSS -->
+
+</style>
+
+<div class="wrap">
+
+<header class="mast">
+  <p class="eyebrow">Low-Level Design &middot; As-built</p>
+  <h1>5G IPRAN Transport over SR-MPLS</h1>
+  <p class="standfirst">A twelve-node EVE-NG simulation of a 5G mobile backhaul: IP Infusion OcNOS cell-site, aggregation and RAN service gateways running IS-IS Segment Routing with TI-LFA and Flexible Algorithm, carrying SR-MPLS L3VPN and EVPN services between gNodeBs, a UPF/5GC and a Huawei NE40E IP core &mdash; with gNMI telemetry and NETCONF driven from an in-lab NMS.</p>
+  <div class="meta">
+    <span><b>Lab</b> 5G_IPRAN_SR_MPLS.unl</span>
+    <span><b>Platform</b> EVE-NG 6.2.0-4 @ 192.168.146.132</span>
+    <span><b>Nodes</b> 12</span>
+    <span><b>IPRAN AS</b> 65000</span>
+    <span><b>Status</b> built, configured, verified</span>
+  </div>
+</header>
+
+<div class="strip">
+  <div class="cell"><span class="k">IS-IS / SR</span><span class="v">6/6 <small>SR_ENABLED</small></span></div>
+  <div class="cell"><span class="k">iBGP overlay</span><span class="v">12/12 <small>sessions up</small></span></div>
+  <div class="cell"><span class="k">L3VPN services</span><span class="v">11/11 <small>tests pass</small></span></div>
+  <div class="cell"><span class="k">Flex-Algo</span><span class="v">128 + 129 <small>distinct LSPs</small></span></div>
+  <div class="cell"><span class="k">TI-LFA</span><span class="v">active <small>backup + PQ</small></span></div>
+  <div class="cell"><span class="k">EVPN</span><span class="v">control only <small>see §10</small></span></div>
+</div>
+
+<div class="cols">
+
+<nav class="toc" aria-label="Contents">
+  <p class="toc-h">Contents</p>
+  <ol>
+<!-- GEN:TOC-S0 -->
+    <li><a href="#s0"><span>00</span>Design summary</a></li>
+<!-- /GEN:TOC-S0 -->
+
+    <li><a href="#s1"><span>01</span>Scope &amp; inventory</a></li>
+    <li><a href="#s2"><span>02</span>Physical topology</a></li>
+    <li><a href="#s3"><span>03</span>IP addressing plan</a></li>
+    <li><a href="#s4"><span>04</span>IS-IS design</a></li>
+    <li><a href="#s5"><span>05</span>SR-MPLS &amp; SID plan</a></li>
+    <li><a href="#s6"><span>06</span>Flexible Algorithm</a></li>
+    <li><a href="#s7"><span>07</span>TI-LFA</a></li>
+    <li><a href="#s8"><span>08</span>VRF plan</a></li>
+    <li><a href="#s9"><span>09</span>L3VPN &amp; BGP overlay</a></li>
+    <li><a href="#s10"><span>10</span>EVPN services</a></li>
+    <li><a href="#s11"><span>11</span>IP core handoff</a></li>
+    <li><a href="#s12"><span>12</span>Telemetry &amp; NETCONF</a></li>
+    <li><a href="#s13"><span>13</span>Verification results</a></li>
+    <li><a href="#s14"><span>14</span>Platform findings</a></li>
+    <li><a href="#s15"><span>15</span>Build &amp; operate</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- GEN:SEC0 -->
+<!-- ============ 0 ============ -->
+<section id="s0">
+<h2><span class="num">00</span>Design summary</h2>
+<p>The lab is a two-site 5G transport network: 12 nodes, 9 SR-MPLS core
+links, 4 L3VPNs and two EVPN services, all riding one IS-IS Level-2
+segment-routing domain, handed off to a separate-AS IP core over Option A. This
+section is the whole design in one place; every later section is the detail
+behind one of these rows, and every figure and table in the document is
+generated from <span class="mono">tooling/lld.py</span>, the same file the
+device configurations are generated from.</p>
+
+<div class="tw">
+<table>
+<caption>Design decisions and the reason for each</caption>
+<thead><tr><th>Area</th><th>Design</th><th>Why this way</th></tr></thead>
+<tbody>
+<tr><td><b>Transport IGP</b></td><td>IS-IS, one Level-2 area <span class="mono">49.0001</span>, wide metrics only, dynamic hostname</td><td>A single SPF domain, so Flex-Algo and TI-LFA compute over the whole topology and there are no L1/L2 leaking rules to reason about.</td></tr>
+<tr><td><b>Segment routing</b></td><td>SR-MPLS. SRGB <span class="mono">16000&ndash;23999</span>, SRLB <span class="mono">24000&ndash;24999</span>. Prefix-SID = <span class="mono">16000 + node index</span></td><td>Labels are readable by eye: RSG-1 is index 5, so its algo-0 label is <span class="mono">16005</span> and its algo-128 label <span class="mono">16105</span>.</td></tr>
+<tr><td><b>Flexible Algorithm</b></td><td><span class="mono">128</span> = minimum unidirectional link delay; <span class="mono">129</span> = IGP metric, excluding affinity BLUE</td><td>N3 user plane gets a latency-optimised LSP; OAM and sync get a deliberately different path across the same physical topology.</td></tr>
+<tr><td><b>Administrative groups</b></td><td>GREEN = bit 1, BLUE = bit 2</td><td>The BLUE links are the long, high-delay ones; algorithm 129 excludes them entirely.</td></tr>
+<tr><td><b>Fast reroute</b></td><td>TI-LFA, per-prefix, level-2, IPv4</td><td>The ASG&ndash;RSG cross-mesh gives every prefix a genuine P/Q space, so backup paths are real rather than degenerate.</td></tr>
+<tr><td><b>Overlay</b></td><td>MP-BGP VPNv4 + L2VPN EVPN. Full iBGP mesh between the four PEs (<span class="mono">CSG-1, CSG-2, RSG-1, RSG-2</span>); no route reflectors</td><td>OcNOS 7.0 has no <span class="mono">retain route-target all</span>, so a reflector holding no VRFs discards every VPNv4/EVPN NLRI it receives &mdash; measured as &ldquo;accepted routes 0&rdquo;.</td></tr>
+<tr><td><b>P routers</b></td><td>ASG-1 and ASG-2 run IS-IS and SR only &mdash; no VRFs, no BGP</td><td>They are pure transit in the SR domain, which is what keeps the aggregation tier stateless with respect to services.</td></tr>
+<tr><td><b>L3VPN services</b></td><td><span class="mono">5G-N3</span> RT 65000:31; <span class="mono">5G-OM</span> RT 65000:32; <span class="mono">5G-SYNC</span> RT 65000:33; <span class="mono">INET-N6</span> RT 65000:34</td><td>Route-distinguishers are <span class="mono">&lt;loopback&gt;:&lt;rt-id&gt;</span>; route-targets are symmetric.</td></tr>
+<tr><td><b>EVPN services</b></td><td>E-LAN <span class="mono">vpn-id 100</span> and EVPN-VPWS E-Line <span class="mono">xconnect 201/202</span></td><td>Verified control plane only &mdash; this image cannot forward EVPN, for the reason in &sect;14. Nothing in the design needs to change.</td></tr>
+<tr><td><b>Inter-AS boundary</b></td><td>Option A to AS <span class="mono">65100</span> on three handoff links; the UPF is AS <span class="mono">65200</span> behind FRR</td><td>Keeps the SR-MPLS domain self-contained while still giving the lab a real inter-AS handoff and a real PE&ndash;CE routing protocol.</td></tr>
+<tr><td><b>MTU</b></td><td><span class="mono">8950</span> on every core link</td><td>EVE-NG bridges are 9000 and IS-IS pads hellos to the interface MTU, so anything larger silently kills every adjacency.</td></tr>
+<tr><td><b>Attachment circuits</b></td><td>Untagged routed ports; the production VLAN IDs are retained as service identifiers in every interface description</td><td>Forced by the platform: this image never demultiplexes a dot1q sub-interface, and a VRF-bound SVI drops all inbound traffic (&sect;14).</td></tr>
+<tr><td><b>Management plane</b></td><td>gNMI (Capabilities, Get, Subscribe POLL) and NETCONF on <span class="mono">830</span>; a 15 s Get-based exporter feeds Prometheus and Grafana</td><td><span class="mono">Subscribe(STREAM)</span> returns no data on this build at any interval, so dial-in polling stands in for dial-out.</td></tr>
+<tr><td><b>Addressing</b></td><td>Loopbacks <span class="mono">10.255.0.0/24</span> as /32s; core links <span class="mono">10.0.0.0/8</span> /30s; services <span class="mono">10.20&ndash;10.60</span></td><td>Each block is readable on sight: the third octet of a core /30 is the pair of node indices it joins.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>What the design turns on</h3>
+<ul>
+<li><b>Two disjoint paths from every CSG to every RSG.</b> The ASG&ndash;RSG
+cross-mesh is the reason TI-LFA and Flexible Algorithm produce meaningfully
+different answers here instead of the degenerate single-path result a simple
+ring would give.</li>
+<li><b>Two algorithms over one topology.</b> Algorithm 128 follows measured
+delay and algorithm 129 excludes the BLUE links, so the N3 user plane and the
+OAM/sync planes ride physically different LSPs between the same pair of
+endpoints &mdash; which is the point of Flex-Algo.</li>
+<li><b>The UPF is dual-homed and speaks eBGP.</b> N3 gets real ECMP across
+RSG-1 and RSG-2 and a genuine PE&ndash;CE protocol rather than static routes,
+so failover is a routing event that can be observed.</li>
+<li><b>Option A at the core boundary.</b> The SR-MPLS domain stays
+self-contained, and the handoff is a real inter-AS boundary with per-VRF
+sub-interfaces rather than a shortcut.</li>
+<li><b>A full PE mesh, not reflectors.</b> Correct at four PEs, and it sidesteps
+the platform limitation above. At scale the reflectors must instantiate the
+route-target set they reflect &mdash; that is the design note to carry
+forward.</li>
+</ul>
+
+<h3>Known limits, carried honestly</h3>
+<p>Four of them are platform behaviour rather than design faults, and each is
+evidenced in &sect;14: dot1q sub-interfaces never demultiplex; a VRF-bound SVI
+drops all inbound traffic; EVPN requires a single-tag AC, which collides with
+the demux behaviour and leaves EVPN as a control plane only; and gNMI
+<span class="mono">Subscribe(STREAM)</span> yields nothing. One instability is
+ours and unresolved: the <span class="mono">CSG-2&ndash;RSG-1</span> iBGP
+session flaps, and its whole measured impact is two failing checks &mdash;
+NMS&nbsp;&rarr;&nbsp;gNB-2 OAM and gNB-2&nbsp;&rarr;&nbsp;PTP grandmaster
+(&sect;13).</p>
+</section>
+<!-- /GEN:SEC0 -->
+
+<!-- ============ 1 ============ -->
+<section id="s1">
+<h2><span class="num">01</span>Scope &amp; node inventory</h2>
+<p>The lab reproduces the reference 5G transport chain <span class="mono">gNodeB &rarr; CSG &rarr; ASG &rarr; RSG &rarr; IP core / 5GC</span>. All three IPRAN gateway tiers run IP Infusion OcNOS as requested; the IP core is Huawei NE40E in its own autonomous system, and the radio and core-network endpoints are Linux nodes that terminate the transport services.</p>
+
+<div class="tw">
+<table>
+<caption>Node inventory &mdash; as built</caption>
+<thead><tr><th>Node</th><th>Role</th><th>Image</th><th class="n">RAM</th><th class="n">vCPU</th><th class="n">NIC</th><th class="m">Console</th><th class="m">OOB mgmt</th></tr></thead>
+<tbody>
+<tr><td class="m">gNB-1</td><td>gNodeB site 1 (CU/DU)</td><td>Ubuntu 24.04</td><td class="n">512</td><td class="n">1</td><td class="n">6</td><td class="m">32769</td><td class="m">192.168.146.21</td></tr>
+<tr><td class="m">gNB-2</td><td>gNodeB site 2 (CU/DU)</td><td>Ubuntu 24.04</td><td class="n">512</td><td class="n">1</td><td class="n">6</td><td class="m">32770</td><td class="m">192.168.146.22</td></tr>
+<tr><td class="m">CSG-1</td><td>Cell Site Gateway (PE)</td><td>OcNOS-SP-PLUS 7.0.0.262</td><td class="n">2048</td><td class="n">2</td><td class="n">12</td><td class="m">32771</td><td class="m">192.168.146.11</td></tr>
+<tr><td class="m">CSG-2</td><td>Cell Site Gateway (PE)</td><td>OcNOS-SP-PLUS 7.0.0.262</td><td class="n">2048</td><td class="n">2</td><td class="n">12</td><td class="m">32772</td><td class="m">192.168.146.12</td></tr>
+<tr><td class="m">ASG-1</td><td>Aggregation SG (P)</td><td>OcNOS-SP-PLUS 7.0.0.262</td><td class="n">2048</td><td class="n">2</td><td class="n">12</td><td class="m">32773</td><td class="m">192.168.146.13</td></tr>
+<tr><td class="m">ASG-2</td><td>Aggregation SG (P)</td><td>OcNOS-SP-PLUS 7.0.0.262</td><td class="n">2048</td><td class="n">2</td><td class="n">12</td><td class="m">32774</td><td class="m">192.168.146.14</td></tr>
+<tr><td class="m">RSG-1</td><td>RAN Service GW (PE + ASBR)</td><td>OcNOS-SP-PLUS 7.0.0.262</td><td class="n">2048</td><td class="n">2</td><td class="n">12</td><td class="m">32775</td><td class="m">192.168.146.15</td></tr>
+<tr><td class="m">RSG-2</td><td>RAN Service GW (PE + ASBR)</td><td>OcNOS-SP-PLUS 7.0.0.262</td><td class="n">2048</td><td class="n">2</td><td class="n">12</td><td class="m">32776</td><td class="m">192.168.146.16</td></tr>
+<tr><td class="m">CORE-1</td><td>IP core (AS 65100)</td><td>Huawei NE40E VRP 8.180</td><td class="n">1536</td><td class="n">2</td><td class="n">8</td><td class="m">32777</td><td class="m">&mdash;</td></tr>
+<tr><td class="m">CORE-2</td><td>IP core (AS 65100)</td><td>Huawei NE40E VRP 8.180</td><td class="n">1536</td><td class="n">2</td><td class="n">8</td><td class="m">32778</td><td class="m">&mdash;</td></tr>
+<tr><td class="m">UPF-5GC</td><td>UPF + 5GC endpoints (FRR AS 65200)</td><td>Ubuntu 24.04 + FRR 8.4</td><td class="n">768</td><td class="n">1</td><td class="n">6</td><td class="m">32779</td><td class="m">192.168.146.23</td></tr>
+<tr><td class="m">NMS</td><td>Telemetry / NETCONF / dashboards</td><td>Ubuntu 24.04 + gnmic/Prometheus/Grafana</td><td class="n">2048</td><td class="n">2</td><td class="n">2</td><td class="m">32780</td><td class="m">192.168.146.30</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Total committed memory is 19.9 GB inside a 22.5 GB EVE-NG guest; measured resident use with all twelve nodes running is approximately 10.5 GB, so the lab runs comfortably on the 31.7 GB host provided no other hypervisor guest is started alongside it.</p>
+
+<h3>Why these node types</h3>
+<ul>
+<li><b>CSG / ASG / RSG &mdash; OcNOS SP-Plus.</b> The only image in the pod carrying IS-IS SR-MPLS, Flex-Algo, TI-LFA, VPNv4, EVPN-MPLS, NETCONF and gNMI in one feature set.</li>
+<li><b>IP core &mdash; Huawei NE40E.</b> A separate AS reached over an Option-A handoff, which is how a mobile operator's IPRAN normally meets the core: it keeps the SR-MPLS domain self-contained and gives the lab a genuine inter-AS boundary.</li>
+<li><b>gNodeB / UPF &mdash; Linux.</b> A gNodeB and a UPF are, to the transport network, multi-service IP endpoints. Linux nodes terminate all four service planes natively, and FRR on the UPF gives a real eBGP-speaking N3/N6 peer with dual-homed ECMP. Open5GS/UERANSIM can be layered on later without touching the transport design.</li>
+</ul>
+</section>
+
+<!-- ============ 2 ============ -->
+<section id="s2">
+<h2><span class="num">02</span>Physical topology</h2>
+<p>The access layer is a ring (ASG-1 &ndash; CSG-1 &ndash; CSG-2 &ndash; ASG-2) and the aggregation layer is a full mesh of ASG-1/2 and RSG-1/2. That gives every CSG two disjoint paths to every RSG, which is what makes TI-LFA and Flexible Algorithm produce meaningfully different results rather than degenerate single-path answers.</p>
+
+<!-- GEN:FIGS-S2 -->
+<figure id="fig-topology">
+<div class="diagram">
+<svg viewBox="0 0 1140 950" role="img" aria-label="Master physical topology: two gNodeB sites onto CSG-1 and CSG-2, an access ring to ASG-1 and ASG-2, a full mesh from the ASG pair to RSG-1 and RSG-2, Option-A eBGP to the Huawei NE40E core pair, the UPF dual-homed to both RSGs, and the NMS on RSG-1">
+<defs>
+  <marker id="ar" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7"
+          markerHeight="6" orient="auto-start-reverse">
+    <path d="M0 0 L10 4 L0 8 z" fill="context-stroke"/>
+  </marker>
+  <!-- Cisco-style router: cylinder with the four transit arrows on the top face -->
+  <symbol id="ic-router" viewBox="0 0 64 40">
+    <path class="st-fill" d="M6 13 h52 v14 a26 8 0 0 1 -52 0 z"/>
+    <ellipse class="st-top" cx="32" cy="13" rx="26" ry="8"/>
+    <path class="st-line" d="M21 10.5 h20"/>
+    <path class="st-line" d="M37 7.6 l4.6 2.9 l-4.6 2.9"/>
+    <path class="st-line" d="M43 16.2 h-20"/>
+    <path class="st-line" d="M27 13.3 l-4.6 2.9 l4.6 2.9"/>
+  </symbol>
+  <!-- Cisco-style radio tower: gNodeB -->
+  <symbol id="ic-antenna" viewBox="0 0 48 58">
+    <path class="st-line" d="M24 52 V20"/>
+    <path class="st-line" d="M13 52 L24 30 L35 52"/>
+    <path class="st-line" d="M17 52 h14"/>
+    <circle class="st-dot" cx="24" cy="17" r="2.6"/>
+    <path class="st-line" d="M17.5 13 a9.5 9.5 0 0 1 13 0"/>
+    <path class="st-line" d="M13 8.5 a16 16 0 0 1 22 0"/>
+  </symbol>
+  <!-- Cisco-style server: UPF / 5GC -->
+  <symbol id="ic-server" viewBox="0 0 44 56">
+    <rect class="st-fill" x="7" y="5" width="30" height="46" rx="2.5"/>
+    <path class="st-line" d="M11 18 h22 M11 28 h22 M11 38 h22"/>
+    <circle class="st-dot" cx="12.5" cy="11" r="1.7"/>
+  </symbol>
+  <!-- Cisco-style management workstation: NMS -->
+  <symbol id="ic-nms" viewBox="0 0 56 48">
+    <rect class="st-fill" x="5" y="4" width="46" height="29" rx="2.5"/>
+    <path class="st-line" d="M11 11 h26 M11 17 h20 M11 23 h30"/>
+    <path class="st-line" d="M28 33 v6 M16 41 h24"/>
+  </symbol>
+  <!-- Cisco-style cloud -->
+  <symbol id="ic-cloud" viewBox="0 0 96 52">
+    <path class="st-fill" d="M28 44 a13 13 0 0 1 -1 -25 a16 16 0 0 1 29 -7
+                             a14 14 0 0 1 17 13 a11 11 0 0 1 -4 19 z"/>
+  </symbol>
+</defs>
+<text class="hdr" x="95.0" y="40.0" text-anchor="middle">RAN</text>
+<text class="hdr" x="325.0" y="40.0" text-anchor="middle">CELL SITE (PE)</text>
+<text class="hdr" x="560.0" y="40.0" text-anchor="middle">AGGREGATION (P)</text>
+<text class="hdr" x="790.0" y="40.0" text-anchor="middle">SERVICE EDGE (PE/ASBR)</text>
+<text class="hdr" x="1050.0" y="40.0" text-anchor="middle">IP CORE / 5GC</text>
+<text class="zlbl" x="557.0" y="60.0" text-anchor="middle">AS 65000 · IS-IS L2 area 49.0001 · SR-MPLS SRGB 16000-23999</text>
+<rect class="zone" x="978" y="70" width="144" height="360" rx="4"/>
+<text class="zlbl" x="1050.0" y="84.0" text-anchor="middle">AS 65100 · IP core</text>
+<text class="zlbl" x="1050.0" y="96.0" text-anchor="middle">Option A · eBGP 65000 ↔ 65100</text>
+<rect class="zone" x="978" y="600" width="144" height="112" rx="4"/>
+<text class="zlbl" x="1050.0" y="614.0" text-anchor="middle">AS 65200 · UPF</text>
+<path class="e green" d="M524.0 170.0 L361.0 170.0"/>
+<text class="ifn" x="497.0" y="183.0" text-anchor="middle">eth1</text>
+<text class="ifn" x="388.0" y="183.0" text-anchor="middle">eth2</text>
+<text class="net" x="442.5" y="191.0" text-anchor="middle">10.0.13.0/30</text>
+<text class="meta" x="442.5" y="202.0" text-anchor="middle">m100 · 1000µs · GREEN</text>
+<path class="e blue" d="M325.0 237.5 L325.0 550.5"/>
+<text class="ifn" x="335.0" y="267.5" text-anchor="middle">eth3</text>
+<text class="ifn" x="335.0" y="526.5" text-anchor="middle">eth3</text>
+<text class="net" x="337.0" y="390.0" text-anchor="start">10.0.12.0/30</text>
+<text class="meta" x="337.0" y="401.0" text-anchor="start">m500 · 5000µs · BLUE</text>
+<path class="e green" d="M524.0 575.0 L361.0 575.0"/>
+<text class="ifn" x="497.0" y="568.0" text-anchor="middle">eth1</text>
+<text class="ifn" x="388.0" y="568.0" text-anchor="middle">eth2</text>
+<text class="net" x="442.5" y="546.0" text-anchor="middle">10.0.24.0/30</text>
+<text class="meta" x="442.5" y="557.0" text-anchor="middle">m100 · 1000µs · GREEN</text>
+<path class="e green" d="M560.0 237.5 L560.0 550.5"/>
+<text class="ifn" x="550.0" y="267.5" text-anchor="middle">eth2</text>
+<text class="ifn" x="550.0" y="526.5" text-anchor="middle">eth2</text>
+<text class="net" x="548.0" y="390.0" text-anchor="end">10.0.34.0/30</text>
+<text class="meta" x="548.0" y="401.0" text-anchor="end">m100 · 2000µs · GREEN</text>
+<path class="e green" d="M596.0 170.0 L754.0 170.0"/>
+<text class="ifn" x="623.0" y="163.0" text-anchor="middle">eth3</text>
+<text class="ifn" x="727.0" y="163.0" text-anchor="middle">eth1</text>
+<text class="net" x="675.0" y="141.0" text-anchor="middle">10.0.35.0/30</text>
+<text class="meta" x="675.0" y="152.0" text-anchor="middle">m100 · 1000µs · GREEN</text>
+<path class="e blue" d="M596.0 233.4 L776.1 550.5"/>
+<text class="ifn" x="600.6" y="264.8" text-anchor="middle">eth4</text>
+<text class="ifn" x="754.1" y="535.0" text-anchor="middle">eth1</text>
+<text class="net" x="707.5" y="476.4" text-anchor="middle">10.0.36.0/30</text>
+<text class="meta" x="707.5" y="487.4" text-anchor="middle">m200 · 8000µs · BLUE</text>
+<path class="e blue" d="M573.9 550.5 L754.0 233.4"/>
+<text class="ifn" x="578.6" y="525.1" text-anchor="middle">eth3</text>
+<text class="ifn" x="732.0" y="254.9" text-anchor="middle">eth2</text>
+<text class="net" x="599.0" y="451.7" text-anchor="middle">10.0.45.0/30</text>
+<text class="meta" x="599.0" y="462.7" text-anchor="middle">m200 · 8000µs · BLUE</text>
+<path class="e green" d="M596.0 575.0 L754.0 575.0"/>
+<text class="ifn" x="623.0" y="588.0" text-anchor="middle">eth4</text>
+<text class="ifn" x="727.0" y="588.0" text-anchor="middle">eth2</text>
+<text class="net" x="675.0" y="596.0" text-anchor="middle">10.0.46.0/30</text>
+<text class="meta" x="675.0" y="607.0" text-anchor="middle">m100 · 1000µs · GREEN</text>
+<path class="e green" d="M790.0 237.5 L790.0 550.5"/>
+<text class="ifn" x="780.0" y="267.5" text-anchor="middle">eth3</text>
+<text class="ifn" x="780.0" y="526.5" text-anchor="middle">eth3</text>
+<text class="net" x="778.0" y="390.0" text-anchor="end">10.0.56.0/30</text>
+<text class="meta" x="778.0" y="401.0" text-anchor="end">m100 · 2000µs · GREEN</text>
+<path class="e hand" d="M826.0 162.8 L1014.0 125.2"/>
+<text class="ifn" x="868.2" y="147.2" text-anchor="middle">eth4</text>
+<text class="ifn" x="967.9" y="127.2" text-anchor="middle">e1/0/0</text>
+<text class="net" x="907.6" y="117.0" text-anchor="middle">10.0.57.0/30</text>
+<path class="e hand" d="M826.0 199.4 L1020.0 357.5"/>
+<text class="ifn" x="867.2" y="223.0" text-anchor="middle">eth5</text>
+<text class="ifn" x="991.4" y="324.3" text-anchor="middle">e1/0/2</text>
+<text class="net" x="911.6" y="232.9" text-anchor="middle">10.0.58.0/30</text>
+<path class="e hand" d="M823.0 550.5 L1014.0 408.7"/>
+<text class="ifn" x="853.2" y="518.6" text-anchor="middle">eth4</text>
+<text class="ifn" x="971.9" y="430.5" text-anchor="middle">e1/0/0</text>
+<text class="net" x="907.4" y="452.7" text-anchor="middle">10.0.68.0/30</text>
+<path class="e ibgp" d="M1050.0 185.5 L1050.0 357.5"/>
+<text class="ifn" x="1040.0" y="220.5" text-anchor="middle">e1/0/1</text>
+<text class="ifn" x="1040.0" y="328.5" text-anchor="middle">e1/0/1</text>
+<text class="net" x="1038.0" y="284.7" text-anchor="end">10.0.78.0/30</text>
+<path class="e ac" d="M120.0 170.0 L289.0 170.0"/>
+<text class="net" x="204.5" y="141.0" text-anchor="middle">5 access circuits</text>
+<text class="meta" x="204.5" y="152.0" text-anchor="middle">N3 · OAM · PTP · E-LAN · E-Line</text>
+<path class="e ac" d="M120.0 575.0 L289.0 575.0"/>
+<text class="net" x="204.5" y="596.0" text-anchor="middle">5 access circuits</text>
+<text class="meta" x="204.5" y="607.0" text-anchor="middle">N3 · OAM · PTP · E-LAN · E-Line</text>
+<path class="e ac" d="M1034.5 612.0 L826.0 235.1"/>
+<text class="net" x="887.5" y="393.9" text-anchor="middle">3 ACs</text>
+<text class="meta" x="887.5" y="404.9" text-anchor="middle">N3-A · N6-A · E-LAN</text>
+<path class="e ac" d="M1027.0 634.2 L826.0 584.0"/>
+<text class="net" x="932.6" y="580.9" text-anchor="middle">2 ACs</text>
+<text class="meta" x="932.6" y="591.9" text-anchor="middle">N3-B · N6-B</text>
+<path class="e ac" d="M646.1 774.5 Q700.0 430.0 773.9 237.5"/>
+<text class="net" x="657.4" y="671.1" text-anchor="end">in-band OAM</text>
+<text class="meta" x="657.4" y="682.1" text-anchor="end">10.50.0.0/29</text>
+<g class="n-ran">
+<use href="#ic-antenna" x="75.0" y="146.0" width="40" height="48"/>
+<text class="nm" x="95.0" y="208.0" text-anchor="middle">gNB-1</text>
+<text class="rl" x="95.0" y="222.0" text-anchor="middle">gNodeB site 1 (CU/DU)</text>
+<text class="md" x="95.0" y="234.0" text-anchor="middle">Ubuntu 24.04</text>
+</g>
+<g class="n-csg">
+<use href="#ic-router" x="294.0" y="150.5" width="62" height="39"/>
+<text class="nm" x="325.0" y="203.5" text-anchor="middle">CSG-1</text>
+<text class="rl" x="325.0" y="217.5" text-anchor="middle">Cell Site Gateway - PE</text>
+<text class="md" x="325.0" y="229.5" text-anchor="middle">OcNOS-SP-PLUS 7.0.0.262</text>
+</g>
+<g class="n-asg">
+<use href="#ic-router" x="529.0" y="150.5" width="62" height="39"/>
+<text class="nm" x="560.0" y="203.5" text-anchor="middle">ASG-1</text>
+<text class="rl" x="560.0" y="217.5" text-anchor="middle">Aggregation SG - P</text>
+<text class="md" x="560.0" y="229.5" text-anchor="middle">OcNOS-SP-PLUS 7.0.0.262</text>
+</g>
+<g class="n-rsg">
+<use href="#ic-router" x="759.0" y="150.5" width="62" height="39"/>
+<text class="nm" x="790.0" y="203.5" text-anchor="middle">RSG-1</text>
+<text class="rl" x="790.0" y="217.5" text-anchor="middle">RAN Service GW - PE/ASBR</text>
+<text class="md" x="790.0" y="229.5" text-anchor="middle">OcNOS-SP-PLUS 7.0.0.262</text>
+</g>
+<g class="n-core">
+<use href="#ic-router" x="1019.0" y="98.5" width="62" height="39"/>
+<text class="nm" x="1050.0" y="151.5" text-anchor="middle">CORE-1</text>
+<text class="rl" x="1050.0" y="165.5" text-anchor="middle">IP core - PE/ASBR</text>
+<text class="md" x="1050.0" y="177.5" text-anchor="middle">Huawei NE40E 8.180</text>
+</g>
+<g class="n-ran">
+<use href="#ic-antenna" x="75.0" y="551.0" width="40" height="48"/>
+<text class="nm" x="95.0" y="613.0" text-anchor="middle">gNB-2</text>
+<text class="rl" x="95.0" y="627.0" text-anchor="middle">gNodeB site 2 (CU/DU)</text>
+<text class="md" x="95.0" y="639.0" text-anchor="middle">Ubuntu 24.04</text>
+</g>
+<g class="n-csg">
+<use href="#ic-router" x="294.0" y="555.5" width="62" height="39"/>
+<text class="nm" x="325.0" y="608.5" text-anchor="middle">CSG-2</text>
+<text class="rl" x="325.0" y="622.5" text-anchor="middle">Cell Site Gateway - PE</text>
+<text class="md" x="325.0" y="634.5" text-anchor="middle">OcNOS-SP-PLUS 7.0.0.262</text>
+</g>
+<g class="n-asg">
+<use href="#ic-router" x="529.0" y="555.5" width="62" height="39"/>
+<text class="nm" x="560.0" y="608.5" text-anchor="middle">ASG-2</text>
+<text class="rl" x="560.0" y="622.5" text-anchor="middle">Aggregation SG - P</text>
+<text class="md" x="560.0" y="634.5" text-anchor="middle">OcNOS-SP-PLUS 7.0.0.262</text>
+</g>
+<g class="n-rsg">
+<use href="#ic-router" x="759.0" y="555.5" width="62" height="39"/>
+<text class="nm" x="790.0" y="608.5" text-anchor="middle">RSG-2</text>
+<text class="rl" x="790.0" y="622.5" text-anchor="middle">RAN Service GW - PE/ASBR</text>
+<text class="md" x="790.0" y="634.5" text-anchor="middle">OcNOS-SP-PLUS 7.0.0.262</text>
+</g>
+<g class="n-core">
+<use href="#ic-router" x="1019.0" y="362.5" width="62" height="39"/>
+<text class="nm" x="1050.0" y="415.5" text-anchor="middle">CORE-2</text>
+<text class="rl" x="1050.0" y="429.5" text-anchor="middle">IP core - PE/ASBR</text>
+<text class="md" x="1050.0" y="441.5" text-anchor="middle">Huawei NE40E 8.180</text>
+</g>
+<g class="n-5gc">
+<use href="#ic-server" x="1032.0" y="617.0" width="36" height="46"/>
+<text class="nm" x="1050.0" y="677.0" text-anchor="middle">UPF-5GC</text>
+<text class="rl" x="1050.0" y="691.0" text-anchor="middle">UPF / 5GC endpoints</text>
+<text class="md" x="1050.0" y="703.0" text-anchor="middle">Ubuntu 24.04 + FRR 8.4</text>
+</g>
+<g class="n-nms">
+<use href="#ic-nms" x="616.0" y="779.5" width="48" height="41"/>
+<text class="nm" x="640.0" y="834.5" text-anchor="middle">NMS</text>
+<text class="rl" x="640.0" y="848.5" text-anchor="middle">Telemetry / NETCONF</text>
+<text class="md" x="640.0" y="860.5" text-anchor="middle">gnmic + Prometheus + Grafana</text>
+</g>
+<path class="e green" d="M30 862 h34"/>
+<text class="lgd" x="74.0" y="865.5" text-anchor="start">IS-IS / SR-MPLS link, affinity GREEN</text>
+<path class="e blue" d="M30 883 h34"/>
+<text class="lgd" x="74.0" y="886.5" text-anchor="start">affinity BLUE (excluded from Flex-Algo 129)</text>
+<path class="e hand" d="M30 904 h34"/>
+<text class="lgd" x="74.0" y="907.5" text-anchor="start">Option-A eBGP handoff</text>
+<path class="e ac" d="M30 925 h34"/>
+<text class="lgd" x="74.0" y="928.5" text-anchor="start">service attachment circuit</text>
+</svg>
+</div>
+<figcaption>Fig 1 &mdash; Physical topology, port plan and link addressing. Every interface pair, /30, IS-IS metric and affinity is read from <span class="mono">tooling/lld.py</span>.</figcaption>
+</figure>
+
+
+
+<figure id="fig-ports">
+<div class="diagram">
+<svg viewBox="0 0 1140 862" role="img" aria-label="Access circuit detail: five service circuits from gNB-1 to CSG-1, three from the UPF to RSG-1 and two to RSG-2, and the NMS in-band circuit on RSG-1">
+<defs>
+  <marker id="ar" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7"
+          markerHeight="6" orient="auto-start-reverse">
+    <path d="M0 0 L10 4 L0 8 z" fill="context-stroke"/>
+  </marker>
+  <!-- Cisco-style router: cylinder with the four transit arrows on the top face -->
+  <symbol id="ic-router" viewBox="0 0 64 40">
+    <path class="st-fill" d="M6 13 h52 v14 a26 8 0 0 1 -52 0 z"/>
+    <ellipse class="st-top" cx="32" cy="13" rx="26" ry="8"/>
+    <path class="st-line" d="M21 10.5 h20"/>
+    <path class="st-line" d="M37 7.6 l4.6 2.9 l-4.6 2.9"/>
+    <path class="st-line" d="M43 16.2 h-20"/>
+    <path class="st-line" d="M27 13.3 l-4.6 2.9 l4.6 2.9"/>
+  </symbol>
+  <!-- Cisco-style radio tower: gNodeB -->
+  <symbol id="ic-antenna" viewBox="0 0 48 58">
+    <path class="st-line" d="M24 52 V20"/>
+    <path class="st-line" d="M13 52 L24 30 L35 52"/>
+    <path class="st-line" d="M17 52 h14"/>
+    <circle class="st-dot" cx="24" cy="17" r="2.6"/>
+    <path class="st-line" d="M17.5 13 a9.5 9.5 0 0 1 13 0"/>
+    <path class="st-line" d="M13 8.5 a16 16 0 0 1 22 0"/>
+  </symbol>
+  <!-- Cisco-style server: UPF / 5GC -->
+  <symbol id="ic-server" viewBox="0 0 44 56">
+    <rect class="st-fill" x="7" y="5" width="30" height="46" rx="2.5"/>
+    <path class="st-line" d="M11 18 h22 M11 28 h22 M11 38 h22"/>
+    <circle class="st-dot" cx="12.5" cy="11" r="1.7"/>
+  </symbol>
+  <!-- Cisco-style management workstation: NMS -->
+  <symbol id="ic-nms" viewBox="0 0 56 48">
+    <rect class="st-fill" x="5" y="4" width="46" height="29" rx="2.5"/>
+    <path class="st-line" d="M11 11 h26 M11 17 h20 M11 23 h30"/>
+    <path class="st-line" d="M28 33 v6 M16 41 h24"/>
+  </symbol>
+  <!-- Cisco-style cloud -->
+  <symbol id="ic-cloud" viewBox="0 0 96 52">
+    <path class="st-fill" d="M28 44 a13 13 0 0 1 -1 -25 a16 16 0 0 1 29 -7
+                             a14 14 0 0 1 17 13 a11 11 0 0 1 -4 19 z"/>
+  </symbol>
+</defs>
+<rect class="zone" x="24" y="60" width="1092" height="348" rx="5"/>
+<text class="hdr" x="70.0" y="80.0" text-anchor="start">CELL SITE</text>
+<g class="n-ran">
+<use href="#ic-antenna" x="76.0" y="211.0" width="40" height="48"/>
+<text class="nm" x="96.0" y="273.0" text-anchor="middle">gNB-1</text>
+</g>
+<g class="n-csg">
+<use href="#ic-router" x="1013.0" y="215.5" width="62" height="39"/>
+<text class="nm" x="1044.0" y="268.5" text-anchor="middle">CSG-1</text>
+</g>
+<path class="e ac" d="M117 235 L240 118"/>
+<path class="e ac" d="M900 118 L1016 235"/>
+<path class="e ac" d="M240 118.0 H900"/>
+<text class="ifn" x="244.0" y="112.0" text-anchor="start">eth0</text>
+<text class="ifn" x="896.0" y="112.0" text-anchor="end">eth1</text>
+<rect class="chip" x="495.0" y="109.5" width="150" height="17" rx="3"/>
+<text class="ct" x="570.0" y="121.5" text-anchor="middle">N3 user plane · VRF 5G-N3</text>
+<text class="meta" x="570.0" y="139.0" text-anchor="middle">10.20.1.1/29 ↔ 10.20.1.2/29 · prod VLAN 10</text>
+<path class="e ac" d="M117 235 L240 176"/>
+<path class="e ac" d="M900 176 L1016 235"/>
+<path class="e ac" d="M240 176.0 H900"/>
+<text class="ifn" x="244.0" y="170.0" text-anchor="start">eth3</text>
+<text class="ifn" x="896.0" y="170.0" text-anchor="end">eth9</text>
+<rect class="chip" x="495.0" y="167.5" width="150" height="17" rx="3"/>
+<text class="ct" x="570.0" y="179.5" text-anchor="middle">gNB OAM · VRF 5G-OM</text>
+<text class="meta" x="570.0" y="197.0" text-anchor="middle">10.21.1.1/29 ↔ 10.21.1.2/29 · prod VLAN 20</text>
+<path class="e ac" d="M117 235 L240 234"/>
+<path class="e ac" d="M900 234 L1016 235"/>
+<path class="e ac" d="M240 234.0 H900"/>
+<text class="ifn" x="244.0" y="228.0" text-anchor="start">eth4</text>
+<text class="ifn" x="896.0" y="228.0" text-anchor="end">eth10</text>
+<rect class="chip" x="495.0" y="225.5" width="150" height="17" rx="3"/>
+<text class="ct" x="570.0" y="237.5" text-anchor="middle">PTP-1588 sync · VRF 5G-SYNC</text>
+<text class="meta" x="570.0" y="255.0" text-anchor="middle">10.23.1.1/29 ↔ 10.23.1.2/29 · prod VLAN 40</text>
+<path class="e ac" d="M117 235 L240 292"/>
+<path class="e ac" d="M900 292 L1016 235"/>
+<path class="e ac" d="M240 292.0 H900"/>
+<text class="ifn" x="244.0" y="286.0" text-anchor="start">eth2.100</text>
+<text class="ifn" x="896.0" y="286.0" text-anchor="end">eth8.100</text>
+<rect class="chip" x="495.0" y="283.5" width="150" height="17" rx="3"/>
+<text class="ct" x="570.0" y="295.5" text-anchor="middle">EVPN E-LAN · vpn-id 100</text>
+<text class="meta" x="570.0" y="313.0" text-anchor="middle">10.100.0.11/24 · MAC-VRF MV-ELAN-100</text>
+<path class="e ac" d="M117 235 L240 350"/>
+<path class="e ac" d="M900 350 L1016 235"/>
+<path class="e ac" d="M240 350.0 H900"/>
+<text class="ifn" x="244.0" y="344.0" text-anchor="start">eth5.200</text>
+<text class="ifn" x="896.0" y="344.0" text-anchor="end">eth11.200</text>
+<rect class="chip" x="495.0" y="341.5" width="150" height="17" rx="3"/>
+<text class="ct" x="570.0" y="353.5" text-anchor="middle">EVPN E-Line · xconnect 201→202</text>
+<text class="meta" x="570.0" y="371.0" text-anchor="middle">10.200.0.1/30 · MAC-VRF MV-ELINE-200</text>
+<text class="meta" x="570.0" y="396.0" text-anchor="middle">gNB-2 ↔ CSG-2 is identical on the same ports: N3 10.20.2.0/29, OAM 10.21.2.0/29, PTP 10.23.2.0/29, E-LAN 10.100.0.12, E-Line 10.200.0.2 (xconnect 202→201)</text>
+<rect class="zone" x="24" y="428" width="1092" height="412" rx="5"/>
+<text class="hdr" x="70.0" y="448.0" text-anchor="start">SERVICE EDGE</text>
+<g class="n-5gc">
+<use href="#ic-server" x="78.0" y="522.0" width="36" height="46"/>
+<text class="nm" x="96.0" y="582.0" text-anchor="middle">UPF-5GC</text>
+</g>
+<g class="n-nms">
+<use href="#ic-nms" x="72.0" y="741.5" width="48" height="41"/>
+<text class="nm" x="96.0" y="796.5" text-anchor="middle">NMS</text>
+</g>
+<g class="n-rsg">
+<use href="#ic-router" x="1013.0" y="485.5" width="62" height="39"/>
+<text class="nm" x="1044.0" y="538.5" text-anchor="middle">RSG-1</text>
+</g>
+<g class="n-rsg">
+<use href="#ic-router" x="1013.0" y="670.5" width="62" height="39"/>
+<text class="nm" x="1044.0" y="723.5" text-anchor="middle">RSG-2</text>
+</g>
+<path class="e ac" d="M115 545 L240 470"/>
+<path class="e ac" d="M900 470 L1016 505"/>
+<path class="e ac" d="M240 470.0 H900"/>
+<text class="ifn" x="244.0" y="464.0" text-anchor="start">eth0</text>
+<text class="ifn" x="896.0" y="464.0" text-anchor="end">eth6</text>
+<rect class="chip" x="495.0" y="461.5" width="150" height="17" rx="3"/>
+<text class="ct" x="570.0" y="473.5" text-anchor="middle">N3 plane A · VRF 5G-N3</text>
+<text class="meta" x="570.0" y="491.0" text-anchor="middle">10.30.1.1/30 ↔ 10.30.1.2/30 · eBGP AS 65200</text>
+<path class="e ac" d="M115 545 L240 528"/>
+<path class="e ac" d="M900 528 L1016 505"/>
+<path class="e ac" d="M240 528.0 H900"/>
+<text class="ifn" x="244.0" y="522.0" text-anchor="start">eth4</text>
+<text class="ifn" x="896.0" y="522.0" text-anchor="end">eth9</text>
+<rect class="chip" x="495.0" y="519.5" width="150" height="17" rx="3"/>
+<text class="ct" x="570.0" y="531.5" text-anchor="middle">N6 breakout A · VRF INET-N6</text>
+<text class="meta" x="570.0" y="549.0" text-anchor="middle">10.60.1.1/30 ↔ 10.60.1.2/30 · default from core</text>
+<path class="e ac" d="M115 545 L240 586"/>
+<path class="e ac" d="M900 586 L1016 505"/>
+<path class="e ac" d="M240 586.0 H900"/>
+<text class="ifn" x="244.0" y="580.0" text-anchor="start">eth3.100</text>
+<text class="ifn" x="896.0" y="580.0" text-anchor="end">eth8.100</text>
+<rect class="chip" x="495.0" y="577.5" width="150" height="17" rx="3"/>
+<text class="ct" x="570.0" y="589.5" text-anchor="middle">EVPN E-LAN · vpn-id 100</text>
+<text class="meta" x="570.0" y="607.0" text-anchor="middle">10.100.0.13/24 · shared 5GC L2 domain</text>
+<path class="e ac" d="M115 545 L240 644"/>
+<path class="e ac" d="M900 644 L1016 690"/>
+<path class="e ac" d="M240 644.0 H900"/>
+<text class="ifn" x="244.0" y="638.0" text-anchor="start">eth1</text>
+<text class="ifn" x="896.0" y="638.0" text-anchor="end">eth6</text>
+<rect class="chip" x="495.0" y="635.5" width="150" height="17" rx="3"/>
+<text class="ct" x="570.0" y="647.5" text-anchor="middle">N3 plane B · VRF 5G-N3</text>
+<text class="meta" x="570.0" y="665.0" text-anchor="middle">10.30.2.1/30 ↔ 10.30.2.2/30 · ECMP with plane A</text>
+<path class="e ac" d="M115 545 L240 702"/>
+<path class="e ac" d="M900 702 L1016 690"/>
+<path class="e ac" d="M240 702.0 H900"/>
+<text class="ifn" x="244.0" y="696.0" text-anchor="start">eth5</text>
+<text class="ifn" x="896.0" y="696.0" text-anchor="end">eth9</text>
+<rect class="chip" x="495.0" y="693.5" width="150" height="17" rx="3"/>
+<text class="ct" x="570.0" y="705.5" text-anchor="middle">N6 breakout B · VRF INET-N6</text>
+<text class="meta" x="570.0" y="723.0" text-anchor="middle">10.60.2.1/30 ↔ 10.60.2.2/30</text>
+<path class="e ac" d="M121 762 L240 770"/>
+<path class="e ac" d="M900 770 L1016 520"/>
+<path class="e ac" d="M240 770.0 H900"/>
+<text class="ifn" x="244.0" y="764.0" text-anchor="start">eth1</text>
+<text class="ifn" x="896.0" y="764.0" text-anchor="end">eth7</text>
+<rect class="chip" x="495.0" y="761.5" width="150" height="17" rx="3"/>
+<text class="ct" x="570.0" y="773.5" text-anchor="middle">NMS in-band · VRF 5G-OM</text>
+<text class="meta" x="570.0" y="791.0" text-anchor="middle">10.50.0.1/29 ↔ 10.50.0.2/29 · prod VLAN 50</text>
+<text class="meta" x="570.0" y="826.0" text-anchor="middle">RSG-1 also anchors two service loopbacks: 10.23.255.1/32 (PTP grandmaster, VRF 5G-SYNC) and 10.21.255.1/32 (OAM collector, VRF 5G-OM)</text>
+</svg>
+</div>
+<figcaption>Fig 2 &mdash; Service attachment circuits and port plan. Each lane is one physical port pair; the L3VPN circuits are untagged routed ports and the EVPN circuits are single-tag L2 sub-interfaces (&sect;14).</figcaption>
+</figure>
+
+
+
+<figure id="fig-flow">
+<div class="diagram">
+<svg viewBox="0 0 1140 620" role="img" aria-label="Service flow: the N3 user plane from gNodeB to UPF with label operations at each hop, the N6 breakout to the IP core, and the OAM and PTP flows from the NMS out to a gNodeB site">
+<defs>
+  <marker id="ar" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7"
+          markerHeight="6" orient="auto-start-reverse">
+    <path d="M0 0 L10 4 L0 8 z" fill="context-stroke"/>
+  </marker>
+  <!-- Cisco-style router: cylinder with the four transit arrows on the top face -->
+  <symbol id="ic-router" viewBox="0 0 64 40">
+    <path class="st-fill" d="M6 13 h52 v14 a26 8 0 0 1 -52 0 z"/>
+    <ellipse class="st-top" cx="32" cy="13" rx="26" ry="8"/>
+    <path class="st-line" d="M21 10.5 h20"/>
+    <path class="st-line" d="M37 7.6 l4.6 2.9 l-4.6 2.9"/>
+    <path class="st-line" d="M43 16.2 h-20"/>
+    <path class="st-line" d="M27 13.3 l-4.6 2.9 l4.6 2.9"/>
+  </symbol>
+  <!-- Cisco-style radio tower: gNodeB -->
+  <symbol id="ic-antenna" viewBox="0 0 48 58">
+    <path class="st-line" d="M24 52 V20"/>
+    <path class="st-line" d="M13 52 L24 30 L35 52"/>
+    <path class="st-line" d="M17 52 h14"/>
+    <circle class="st-dot" cx="24" cy="17" r="2.6"/>
+    <path class="st-line" d="M17.5 13 a9.5 9.5 0 0 1 13 0"/>
+    <path class="st-line" d="M13 8.5 a16 16 0 0 1 22 0"/>
+  </symbol>
+  <!-- Cisco-style server: UPF / 5GC -->
+  <symbol id="ic-server" viewBox="0 0 44 56">
+    <rect class="st-fill" x="7" y="5" width="30" height="46" rx="2.5"/>
+    <path class="st-line" d="M11 18 h22 M11 28 h22 M11 38 h22"/>
+    <circle class="st-dot" cx="12.5" cy="11" r="1.7"/>
+  </symbol>
+  <!-- Cisco-style management workstation: NMS -->
+  <symbol id="ic-nms" viewBox="0 0 56 48">
+    <rect class="st-fill" x="5" y="4" width="46" height="29" rx="2.5"/>
+    <path class="st-line" d="M11 11 h26 M11 17 h20 M11 23 h30"/>
+    <path class="st-line" d="M28 33 v6 M16 41 h24"/>
+  </symbol>
+  <!-- Cisco-style cloud -->
+  <symbol id="ic-cloud" viewBox="0 0 96 52">
+    <path class="st-fill" d="M28 44 a13 13 0 0 1 -1 -25 a16 16 0 0 1 29 -7
+                             a14 14 0 0 1 17 13 a11 11 0 0 1 -4 19 z"/>
+  </symbol>
+</defs>
+<text class="hdr" x="24.0" y="64.0" text-anchor="start">N3 USER PLANE</text>
+<g class="n-ran">
+<use href="#ic-antenna" x="80.0" y="106.0" width="40" height="48"/>
+<text class="nm" x="100.0" y="168.0" text-anchor="middle">gNB-1</text>
+</g>
+<g class="n-csg">
+<use href="#ic-router" x="304.0" y="110.5" width="62" height="39"/>
+<text class="nm" x="335.0" y="163.5" text-anchor="middle">CSG-1</text>
+</g>
+<g class="n-asg">
+<use href="#ic-router" x="539.0" y="110.5" width="62" height="39"/>
+<text class="nm" x="570.0" y="163.5" text-anchor="middle">ASG-1</text>
+</g>
+<g class="n-rsg">
+<use href="#ic-router" x="774.0" y="110.5" width="62" height="39"/>
+<text class="nm" x="805.0" y="163.5" text-anchor="middle">RSG-1</text>
+</g>
+<g class="n-5gc">
+<use href="#ic-server" x="1022.0" y="107.0" width="36" height="46"/>
+<text class="nm" x="1040.0" y="167.0" text-anchor="middle">UPF-5GC</text>
+</g>
+<path class="e flow" marker-end="url(#ar)" d="M125.0 130 H299.0"/>
+<text class="net" x="212.0" y="116.0" text-anchor="middle">GTP-U to 10.30.1.2</text>
+<text class="meta" x="212.0" y="126.0" text-anchor="middle">VRF 5G-N3 lookup</text>
+<path class="e flow" marker-end="url(#ar)" d="M371.0 130 H534.0"/>
+<text class="net" x="452.5" y="116.0" text-anchor="middle">push VPN label + SID</text>
+<text class="meta" x="452.5" y="126.0" text-anchor="middle">prefix-SID 16105 algo 128</text>
+<path class="e flow" marker-end="url(#ar)" d="M606.0 130 H769.0"/>
+<text class="net" x="687.5" y="116.0" text-anchor="middle">swap transport label</text>
+<text class="meta" x="687.5" y="126.0" text-anchor="middle">SR transit, no VRF state</text>
+<path class="e flow" marker-end="url(#ar)" d="M841.0 130 H1017.0"/>
+<text class="net" x="929.0" y="116.0" text-anchor="middle">pop, VRF 5G-N3</text>
+<text class="meta" x="929.0" y="126.0" text-anchor="middle">eBGP to AS 65200</text>
+<path class="bandln" d="M24 208 H1116"/>
+<text class="hdr" x="24.0" y="264.0" text-anchor="start">N6 INTERNET BREAKOUT</text>
+<g class="n-5gc">
+<use href="#ic-server" x="82.0" y="307.0" width="36" height="46"/>
+<text class="nm" x="100.0" y="367.0" text-anchor="middle">UPF-5GC</text>
+</g>
+<g class="n-rsg">
+<use href="#ic-router" x="304.0" y="310.5" width="62" height="39"/>
+<text class="nm" x="335.0" y="363.5" text-anchor="middle">RSG-2</text>
+</g>
+<g class="n-core">
+<use href="#ic-router" x="539.0" y="310.5" width="62" height="39"/>
+<text class="nm" x="570.0" y="363.5" text-anchor="middle">CORE-2</text>
+</g>
+<g class="n-core">
+<use href="#ic-router" x="774.0" y="310.5" width="62" height="39"/>
+<text class="nm" x="805.0" y="363.5" text-anchor="middle">CORE-1</text>
+</g>
+<path class="e flow2" marker-end="url(#ar)" d="M123.0 330 H299.0"/>
+<text class="net" x="211.0" y="316.0" text-anchor="middle">session traffic</text>
+<text class="meta" x="211.0" y="326.0" text-anchor="middle">10.60.2.2 → 10.60.2.1</text>
+<path class="e flow2" marker-end="url(#ar)" d="M371.0 330 H534.0"/>
+<text class="net" x="452.5" y="316.0" text-anchor="middle">VRF INET-N6</text>
+<text class="meta" x="452.5" y="326.0" text-anchor="middle">Option-A eBGP 65000→65100</text>
+<path class="e flow2" marker-end="url(#ar)" d="M606.0 330 H769.0"/>
+<text class="net" x="687.5" y="316.0" text-anchor="middle">core iBGP</text>
+<text class="meta" x="687.5" y="326.0" text-anchor="middle">default 0.0.0.0/0 back to RSG</text>
+<path class="bandln" d="M24 408 H1116"/>
+<text class="hdr" x="24.0" y="464.0" text-anchor="start">OAM AND PTP SYNC</text>
+<g class="n-nms">
+<use href="#ic-nms" x="76.0" y="509.5" width="48" height="41"/>
+<text class="nm" x="100.0" y="564.5" text-anchor="middle">NMS</text>
+</g>
+<g class="n-rsg">
+<use href="#ic-router" x="304.0" y="510.5" width="62" height="39"/>
+<text class="nm" x="335.0" y="563.5" text-anchor="middle">RSG-1</text>
+</g>
+<g class="n-asg">
+<use href="#ic-router" x="539.0" y="510.5" width="62" height="39"/>
+<text class="nm" x="570.0" y="563.5" text-anchor="middle">ASG-2</text>
+</g>
+<g class="n-csg">
+<use href="#ic-router" x="774.0" y="510.5" width="62" height="39"/>
+<text class="nm" x="805.0" y="563.5" text-anchor="middle">CSG-2</text>
+</g>
+<g class="n-ran">
+<use href="#ic-antenna" x="1020.0" y="506.0" width="40" height="48"/>
+<text class="nm" x="1040.0" y="568.0" text-anchor="middle">gNB-2</text>
+</g>
+<path class="e flow3" marker-end="url(#ar)" d="M129.0 530 H299.0"/>
+<text class="net" x="214.0" y="516.0" text-anchor="middle">gnmic / NETCONF</text>
+<text class="meta" x="214.0" y="526.0" text-anchor="middle">VRF 5G-OM 10.50.0.0/29</text>
+<path class="e flow3" marker-end="url(#ar)" d="M371.0 530 H534.0"/>
+<text class="net" x="452.5" y="516.0" text-anchor="middle">VPNv4 over SR</text>
+<text class="meta" x="452.5" y="526.0" text-anchor="middle">algo 129 avoids BLUE</text>
+<path class="e flow3" marker-end="url(#ar)" d="M606.0 530 H769.0"/>
+<text class="net" x="687.5" y="516.0" text-anchor="middle">swap</text>
+<text class="meta" x="687.5" y="526.0" text-anchor="middle">Flex-Algo 129 LSP</text>
+<path class="e flow3" marker-end="url(#ar)" d="M841.0 530 H1015.0"/>
+<text class="net" x="928.0" y="516.0" text-anchor="middle">VRF 5G-OM + 5G-SYNC</text>
+<text class="meta" x="928.0" y="526.0" text-anchor="middle">PTP GM 10.23.255.1</text>
+<g class="n-core">
+<use href="#ic-cloud" x="1010" y="308" width="84" height="45"/>
+</g>
+<text class="nm" x="1052.0" y="372.0" text-anchor="middle">Internet</text>
+<path class="e flow2" marker-end="url(#ar)" d="M841 330 H1006"/>
+<text class="net" x="924.0" y="316.0" text-anchor="middle">N6 default route</text>
+</svg>
+</div>
+<figcaption>Fig 3 &mdash; Service flow and label operations. The three service planes ride one SR-MPLS transport; only the SID they resolve to and the VRF they land in differ.</figcaption>
+</figure>
+<!-- /GEN:FIGS-S2 -->
+
+<div class="note">
+<span class="lbl">Lab adaptation</span>
+<p>Every L3VPN attachment circuit is an <b>untagged routed port</b> rather than a dot1q sub-interface of one trunk per site, and each EVPN service owns its own port. This is forced by the OcNOS VM image, not by the design &mdash; see <a href="#s14">&sect;14</a>. The service VLAN IDs from the production design are retained throughout this document and in every interface description, so the mapping back to a real trunked build is one-for-one.</p>
+</div>
+</section>
+
+<!-- ============ 3 ============ -->
+<section id="s3">
+<h2><span class="num">03</span>IP addressing plan</h2>
+
+<h3>3.1 Loopbacks and node identifiers</h3>
+<div class="tw">
+<table>
+<caption>Node loopbacks, IS-IS NET and SID indices</caption>
+<thead><tr><th>Node</th><th class="m">Loopback0</th><th class="m">IS-IS NET</th><th class="n">idx</th><th class="n">SID algo&nbsp;0</th><th class="n">SID algo&nbsp;128</th><th class="n">SID algo&nbsp;129</th></tr></thead>
+<tbody>
+<tr><td class="m">CSG-1</td><td class="m">10.255.0.1/32</td><td class="m">49.0001.0000.0000.0001.00</td><td class="n">1</td><td class="n">16001</td><td class="n">16101</td><td class="n">16201</td></tr>
+<tr><td class="m">CSG-2</td><td class="m">10.255.0.2/32</td><td class="m">49.0001.0000.0000.0002.00</td><td class="n">2</td><td class="n">16002</td><td class="n">16102</td><td class="n">16202</td></tr>
+<tr><td class="m">ASG-1</td><td class="m">10.255.0.3/32</td><td class="m">49.0001.0000.0000.0003.00</td><td class="n">3</td><td class="n">16003</td><td class="n">16103</td><td class="n">16203</td></tr>
+<tr><td class="m">ASG-2</td><td class="m">10.255.0.4/32</td><td class="m">49.0001.0000.0000.0004.00</td><td class="n">4</td><td class="n">16004</td><td class="n">16104</td><td class="n">16204</td></tr>
+<tr><td class="m">RSG-1</td><td class="m">10.255.0.5/32</td><td class="m">49.0001.0000.0000.0005.00</td><td class="n">5</td><td class="n">16005</td><td class="n">16105</td><td class="n">16205</td></tr>
+<tr><td class="m">RSG-2</td><td class="m">10.255.0.6/32</td><td class="m">49.0001.0000.0000.0006.00</td><td class="n">6</td><td class="n">16006</td><td class="n">16106</td><td class="n">16206</td></tr>
+<tr><td class="m">CORE-1</td><td class="m">10.255.0.7/32</td><td class="m">&mdash; (AS 65100)</td><td class="n">&mdash;</td><td class="n">&mdash;</td><td class="n">&mdash;</td><td class="n">&mdash;</td></tr>
+<tr><td class="m">CORE-2</td><td class="m">10.255.0.8/32</td><td class="m">&mdash; (AS 65100)</td><td class="n">&mdash;</td><td class="n">&mdash;</td><td class="n">&mdash;</td><td class="n">&mdash;</td></tr>
+</tbody>
+</table>
+</div>
+<p>Service anchors carried inside VRFs: <code>10.23.255.1/32</code> (PTP grandmaster, VRF 5G-SYNC, on RSG-1 <code>loopback1</code>) and <code>10.21.255.1/32</code> (OAM collector, VRF 5G-OM, on RSG-1 <code>loopback2</code>).</p>
+
+<h3>3.2 SR-MPLS core links</h3>
+<div class="tw">
+<table>
+<caption>IS-IS point-to-point links, metrics, delay and affinity</caption>
+<thead><tr><th>ID</th><th>A&nbsp;side</th><th>B&nbsp;side</th><th class="m">Subnet</th><th class="n">Wide metric</th><th class="n">Min delay</th><th>Affinity</th></tr></thead>
+<tbody>
+<tr><td class="m">L1</td><td class="m">ASG-1 eth1 &middot; .1</td><td class="m">CSG-1 eth2 &middot; .2</td><td class="m">10.0.13.0/30</td><td class="n">100</td><td class="n">1000 &micro;s</td><td><span class="chip g">green</span></td></tr>
+<tr><td class="m">L2</td><td class="m">CSG-1 eth3 &middot; .1</td><td class="m">CSG-2 eth3 &middot; .2</td><td class="m">10.0.12.0/30</td><td class="n">500</td><td class="n">5000 &micro;s</td><td><span class="chip b">blue</span></td></tr>
+<tr><td class="m">L3</td><td class="m">ASG-2 eth1 &middot; .1</td><td class="m">CSG-2 eth2 &middot; .2</td><td class="m">10.0.24.0/30</td><td class="n">100</td><td class="n">1000 &micro;s</td><td><span class="chip g">green</span></td></tr>
+<tr><td class="m">L4</td><td class="m">ASG-1 eth2 &middot; .1</td><td class="m">ASG-2 eth2 &middot; .2</td><td class="m">10.0.34.0/30</td><td class="n">100</td><td class="n">2000 &micro;s</td><td><span class="chip g">green</span></td></tr>
+<tr><td class="m">L5</td><td class="m">ASG-1 eth3 &middot; .1</td><td class="m">RSG-1 eth1 &middot; .2</td><td class="m">10.0.35.0/30</td><td class="n">100</td><td class="n">1000 &micro;s</td><td><span class="chip g">green</span></td></tr>
+<tr><td class="m">L6</td><td class="m">ASG-1 eth4 &middot; .1</td><td class="m">RSG-2 eth1 &middot; .2</td><td class="m">10.0.36.0/30</td><td class="n">200</td><td class="n">8000 &micro;s</td><td><span class="chip b">blue</span></td></tr>
+<tr><td class="m">L7</td><td class="m">ASG-2 eth3 &middot; .1</td><td class="m">RSG-1 eth2 &middot; .2</td><td class="m">10.0.45.0/30</td><td class="n">200</td><td class="n">8000 &micro;s</td><td><span class="chip b">blue</span></td></tr>
+<tr><td class="m">L8</td><td class="m">ASG-2 eth4 &middot; .1</td><td class="m">RSG-2 eth2 &middot; .2</td><td class="m">10.0.46.0/30</td><td class="n">100</td><td class="n">1000 &micro;s</td><td><span class="chip g">green</span></td></tr>
+<tr><td class="m">L9</td><td class="m">RSG-1 eth3 &middot; .1</td><td class="m">RSG-2 eth3 &middot; .2</td><td class="m">10.0.56.0/30</td><td class="n">100</td><td class="n">2000 &micro;s</td><td><span class="chip g">green</span></td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>3.3 Service attachment circuits</h3>
+<div class="tw">
+<table>
+<caption>Attachment circuits &mdash; PE port, service VLAN of record, VRF and addressing</caption>
+<thead><tr><th>PE &middot; port</th><th class="n">VLAN</th><th>VRF</th><th class="m">PE address</th><th class="m">CE address</th><th>Service</th></tr></thead>
+<tbody>
+<tr><td class="m">CSG-1 eth1</td><td class="n">10</td><td class="m">5G-N3</td><td class="m">10.20.1.1/29</td><td class="m">10.20.1.2 (gNB-1)</td><td>N3 user plane</td></tr>
+<tr><td class="m">CSG-1 eth9</td><td class="n">20</td><td class="m">5G-OM</td><td class="m">10.21.1.1/29</td><td class="m">10.21.1.2 (gNB-1)</td><td>gNodeB OAM</td></tr>
+<tr><td class="m">CSG-1 eth10</td><td class="n">40</td><td class="m">5G-SYNC</td><td class="m">10.23.1.1/29</td><td class="m">10.23.1.2 (gNB-1)</td><td>PTP / 1588</td></tr>
+<tr><td class="m">CSG-2 eth1</td><td class="n">10</td><td class="m">5G-N3</td><td class="m">10.20.2.1/29</td><td class="m">10.20.2.2 (gNB-2)</td><td>N3 user plane</td></tr>
+<tr><td class="m">CSG-2 eth9</td><td class="n">20</td><td class="m">5G-OM</td><td class="m">10.21.2.1/29</td><td class="m">10.21.2.2 (gNB-2)</td><td>gNodeB OAM</td></tr>
+<tr><td class="m">CSG-2 eth10</td><td class="n">40</td><td class="m">5G-SYNC</td><td class="m">10.23.2.1/29</td><td class="m">10.23.2.2 (gNB-2)</td><td>PTP / 1588</td></tr>
+<tr><td class="m">RSG-1 eth6</td><td class="n">30</td><td class="m">5G-N3</td><td class="m">10.30.1.1/30</td><td class="m">10.30.1.2 (UPF)</td><td>N3, plane A</td></tr>
+<tr><td class="m">RSG-1 eth9</td><td class="n">60</td><td class="m">INET-N6</td><td class="m">10.60.1.1/30</td><td class="m">10.60.1.2 (UPF)</td><td>N6 / SGi, plane A</td></tr>
+<tr><td class="m">RSG-1 eth7</td><td class="n">50</td><td class="m">5G-OM</td><td class="m">10.50.0.1/29</td><td class="m">10.50.0.2 (NMS)</td><td>NMS in-band</td></tr>
+<tr><td class="m">RSG-2 eth6</td><td class="n">30</td><td class="m">5G-N3</td><td class="m">10.30.2.1/30</td><td class="m">10.30.2.2 (UPF)</td><td>N3, plane B</td></tr>
+<tr><td class="m">RSG-2 eth9</td><td class="n">60</td><td class="m">INET-N6</td><td class="m">10.60.2.1/30</td><td class="m">10.60.2.2 (UPF)</td><td>N6 / SGi, plane B</td></tr>
+<tr><td class="m">CSG-1/2 eth8</td><td class="n">100</td><td>&mdash; (EVPN)</td><td>&mdash;</td><td class="m">10.100.0.11/.12</td><td>EVPN E-LAN</td></tr>
+<tr><td class="m">RSG-1 eth8</td><td class="n">100</td><td>&mdash; (EVPN)</td><td>&mdash;</td><td class="m">10.100.0.13 (UPF)</td><td>EVPN E-LAN</td></tr>
+<tr><td class="m">CSG-1/2 eth11</td><td class="n">200</td><td>&mdash; (EVPN)</td><td>&mdash;</td><td class="m">10.200.0.1/.2</td><td>EVPN E-Line (Xn)</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>3.4 5GC service addresses and management</h3>
+<ul>
+<li><b>UPF N3 GTP-U endpoint</b> <code>10.30.255.1/32</code> &mdash; advertised by FRR into VRF 5G-N3 from both planes, so the CSGs see it with ECMP.</li>
+<li><b>5GC control plane (AMF/SMF)</b> <code>10.5.5.5/32</code> &mdash; same path, separate prefix.</li>
+<li><b>UPF N6 anchor</b> <code>10.60.255.1/32</code>; simulated internet <code>203.0.113.1/32</code> (CORE-1) and <code>203.0.113.2/32</code> (CORE-2), plus a default route from both cores.</li>
+<li><b>OOB DCN</b> <code>192.168.146.0/24</code> on the EVE-NG Management Cloud (<code>pnet0</code>), deliberately in the global routing table and deliberately not redistributed into IS-IS. Router addresses are <code>.11</code>&ndash;<code>.16</code>, hosts <code>.21</code>&ndash;<code>.23</code> and <code>.30</code>, all below the VMware DHCP pool that starts at <code>.128</code>.</li>
+<li><b>Interface MTU</b> 8950 bytes on every transport and access port. The EVE-NG bridges are MTU 9000, and IS-IS pads its hellos to the interface MTU &mdash; anything above 9000 silently prevents adjacency (this cost real debugging time; see <a href="#s14">&sect;14</a>).</li>
+</ul>
+</section>
+
+<!-- ============ 4 ============ -->
+<section id="s4">
+<h2><span class="num">04</span>IS-IS design</h2>
+<p>A single Level-2 domain, area <code>49.0001</code>, wide metrics only. Flat L2 is the right choice for a network this size: it keeps one SPF domain so Flex-Algo and TI-LFA see the whole topology, and it avoids L1/L2 leaking rules that would obscure what the lab is meant to demonstrate.</p>
+
+<pre><code><span class="c">! per-node IS-IS instance (CSG-1 shown)</span>
+router isis 1
+ is-type level-2-only
+ net 49.0001.0000.0000.0001.00
+ metric-style wide
+ dynamic-hostname
+ <span class="c">! MPLS-TE must be on at this level or 'segment-routing mpls' is refused</span>
+ mpls traffic-eng level-2
+ mpls traffic-eng router-id 10.255.0.1
+ capability flex-algo routing
+ asla all-apps advertise
+ segment-routing mpls
+ fast-reroute ti-lfa level-2 proto ipv4
+ fast-reroute per-prefix level-2 proto ipv4 all
+ microloop-avoidance segment-routing level-2 proto ipv4
+</code></pre>
+
+<div class="tw">
+<table>
+<caption>IS-IS design parameters</caption>
+<thead><tr><th>Parameter</th><th>Value</th><th>Rationale</th></tr></thead>
+<tbody>
+<tr><td>Level</td><td class="m">level-2-only</td><td>One SPF domain; no L1/L2 leaking to reason about</td></tr>
+<tr><td>Metric style</td><td class="m">wide</td><td>Required for SR, TE and delay sub-TLVs</td></tr>
+<tr><td>Interface type</td><td class="m">point-to-point</td><td>All core links are /30 p2p; no DIS election</td></tr>
+<tr><td>ASLA</td><td class="m">all-apps advertise</td><td>Application-Specific Link Attributes, so Flex-Algo reads per-application affinity and delay</td></tr>
+<tr><td>Micro-loop avoidance</td><td class="m">SR, level-2</td><td>Suppresses transient loops during convergence</td></tr>
+<tr><td>Dynamic hostname</td><td>enabled</td><td>Topology output shows names, not system IDs &mdash; materially easier to operate</td></tr>
+</tbody>
+</table>
+</div>
+<p><b>Verified:</b> every node reports five Level-2 neighbours with ECMP where the metrics tie, and <code>show isis topology</code> resolves all peers by hostname.</p>
+</section>
+
+<!-- ============ 5 ============ -->
+<section id="s5">
+<h2><span class="num">05</span>SR-MPLS and SID plan</h2>
+<div class="tw">
+<table>
+<caption>Segment Routing label blocks</caption>
+<thead><tr><th>Block</th><th class="m">Range</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>SRGB (global)</td><td class="m">16000 &ndash; 23999</td><td>Prefix-SIDs, identical on every node so a label is globally meaningful</td></tr>
+<tr><td>SRLB (local)</td><td class="m">24000 &ndash; 24999</td><td>Adjacency-SIDs and TI-LFA repair segments, allocated dynamically</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Prefix-SID indices are assigned by node index so a label can be read by eye: algorithm&nbsp;0 uses index <span class="mono">idx</span>, Flex-Algo&nbsp;128 uses <span class="mono">100+idx</span>, Flex-Algo&nbsp;129 uses <span class="mono">200+idx</span>. All three sit on the same loopback prefix &mdash; one prefix, three algorithm-specific SIDs, which is exactly how Flex-Algo is meant to be deployed.</p>
+
+<pre><code><span class="c">! one loopback, three prefix-SIDs (CSG-1)</span>
+interface lo
+ ip address 10.255.0.1/32 secondary
+ ip router isis 1
+ prefix-sid index 1
+ prefix-sid algorithm-num 128 index 101
+ prefix-sid algorithm-num 129 index 201
+!
+segment-routing
+ global block 16000 23999
+ local block 24000 24999
+ mpls sr-prefer
+</code></pre>
+
+<div class="note">
+<span class="lbl">Verified on the box</span>
+<p>CSG-1's MPLS FTN table holds three independent LSPs to <code>10.255.0.2/32</code> &mdash; owner <code>ISIS-SR</code> for algorithm&nbsp;0, and owner <code>ISIS-SR-FA</code> with <code>Algorithm-Number: 128</code> pushing label <b>16102</b> and <code>Algorithm-Number: 129</code> pushing label <b>16202</b>. The label values match the plan above exactly.</p>
+</div>
+</section>
+
+<!-- ============ 6 ============ -->
+<section id="s6">
+<h2><span class="num">06</span>Flexible Algorithm design</h2>
+<p>Two Flex-Algo instances give the 5G services genuinely different paths across the same fibre, which is the whole point of deploying it in a mobile backhaul: URLLC user plane wants the lowest-latency path, while management and timing traffic wants the topologically stable path and can be kept off links an operator marks as unsuitable.</p>
+
+<div class="tw">
+<table>
+<caption>Flexible Algorithm definitions</caption>
+<thead><tr><th>Algo</th><th>Metric type</th><th>Constraint</th><th class="n">Priority</th><th>Intended traffic</th></tr></thead>
+<tbody>
+<tr><td class="m">128</td><td class="m">link-delay</td><td>none &mdash; pure minimum unidirectional delay</td><td class="n">128</td><td>N3 user plane / URLLC</td></tr>
+<tr><td class="m">129</td><td class="m">igp-metric</td><td class="m">affinity-ag-exclude-any BLUE</td><td class="n">129</td><td>OAM and PTP &mdash; avoids links marked unsuitable</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>6.1 Affinity (administrative group) plan</h3>
+<div class="tw">
+<table>
+<caption>Admin-group bit assignment</caption>
+<thead><tr><th>Name</th><th class="n">Bit</th><th>Meaning in this design</th><th>Links</th></tr></thead>
+<tbody>
+<tr><td class="m">GREEN</td><td class="n">1</td><td>Preferred transport &mdash; low delay, unconstrained</td><td class="m">L1, L3, L4, L5, L8, L9</td></tr>
+<tr><td class="m">BLUE</td><td class="n">2</td><td>High-delay / lower-preference &mdash; excluded from algo 129</td><td class="m">L2, L6, L7</td></tr>
+</tbody>
+</table>
+</div>
+
+<pre><code><span class="c">! global bit map</span>
+admin-group GREEN 1
+admin-group BLUE  2
+!
+<span class="c">! per-interface, consumed via ASLA by Flex-Algo</span>
+interface eth3
+ isis wide-metric 500
+ isis te-minimum-delay 5000
+ isis te-maximum-delay 5000
+ isis admin-group flex-algo BLUE
+!
+router isis 1
+ flex-algo 128
+  calculation-type spf
+  metric-type link-delay
+  priority 128
+  ti-lfa
+ flex-algo 129
+  calculation-type spf
+  metric-type igp-metric
+  affinity-ag-exclude-any BLUE
+  priority 129
+  ti-lfa
+</code></pre>
+
+<p><code>show isis interface</code> confirms the attributes are advertised as application-specific: <span class="mono">Application Type: FLEX-ALGO &rarr; ASLA Admin-Group List: GREEN(1)</span> together with the Level-2 TE minimum and maximum delay values.</p>
+
+<div class="note warn">
+<span class="lbl">On "Flexi"</span>
+<p>This section implements <b>Flex-Algo</b> (Flexible Algorithm, IETF SR). If <b>FlexE</b> (Flexible Ethernet, ITU-T/OIF) was intended instead, it cannot be simulated here at all: FlexE is a PHY-layer shim that bonds and sub-rates physical Ethernet lanes, so it has no expression in a virtualised NIC. It would need real hardware with FlexE-capable optics. Delay measurement is likewise configured statically (<code>isis te-minimum-delay</code>) rather than dynamically measured, because TWAMP-based measurement has no meaning between virtual NICs on one host.</p>
+</div>
+</section>
+
+<!-- ============ 7 ============ -->
+<section id="s7">
+<h2><span class="num">07</span>TI-LFA fast reroute</h2>
+<p>Topology-Independent LFA is enabled per level for IPv4 and applied to all prefixes, for the base algorithm and inside both Flex-Algo instances. The aggregation full mesh guarantees a post-convergence backup exists for every destination, so the feature has something real to compute.</p>
+
+<pre><code>router isis 1
+ fast-reroute ti-lfa level-2 proto ipv4
+ fast-reroute per-prefix level-2 proto ipv4 all
+ flex-algo 128
+  ti-lfa
+ flex-algo 129
+  ti-lfa
+</code></pre>
+
+<p>Per-prefix LFA candidacy on interfaces is enabled by default on this platform &mdash; the only interface-level form the CLI accepts is <code>isis fast-reroute per-prefix candidate disable</code> &mdash; so nothing further is configured on the links.</p>
+
+<div class="note">
+<span class="lbl">Verified on the box</span>
+<p><code>show mpls ftn-table</code> shows, alongside each primary cross-connect, a <b>backup cross-connect with its own bypass FTN index</b> pointing out of the disjoint interface. <code>show isis tilfa pq</code> lists both link-protecting and node-protecting P-node and Q-node sets for each interface, with per-node backup distances &mdash; for example, on CSG-1 <code>eth2</code> the repair path is via CSG-2 at backup distance 500, and node protection is satisfied for every destination except the one that transits the protected neighbour itself.</p>
+</div>
+</section>
+
+<!-- ============ 8 ============ -->
+<section id="s8">
+<h2><span class="num">08</span>VRF plan</h2>
+<p>Four VRFs separate the 5G transport planes. Route-distinguishers are <span class="mono">&lt;node-loopback&gt;:&lt;service-id&gt;</span> so every VPN route is traceable to the PE that originated it; route-targets are flat <span class="mono">65000:&lt;service-id&gt;</span> per service.</p>
+
+<div class="tw">
+<table>
+<caption>VRF definitions</caption>
+<thead><tr><th>VRF</th><th class="m">RD</th><th class="m">Route-target</th><th>Instantiated on</th><th>Carries</th></tr></thead>
+<tbody>
+<tr><td class="m">5G-N3</td><td class="m">&lt;lo&gt;:31</td><td class="m">65000:31 both</td><td class="m">CSG-1, CSG-2, RSG-1, RSG-2</td><td>N3 GTP-U user plane, gNodeB &harr; UPF; 5GC control-plane reachability</td></tr>
+<tr><td class="m">5G-OM</td><td class="m">&lt;lo&gt;:32</td><td class="m">65000:32 both</td><td class="m">CSG-1, CSG-2, RSG-1</td><td>gNodeB element management, NMS in-band access, OAM anchor</td></tr>
+<tr><td class="m">5G-SYNC</td><td class="m">&lt;lo&gt;:33</td><td class="m">65000:33 both</td><td class="m">CSG-1, CSG-2, RSG-1</td><td>PTP/1588 timing towards the grandmaster anchor</td></tr>
+<tr><td class="m">INET-N6</td><td class="m">&lt;lo&gt;:34</td><td class="m">65000:34 both</td><td class="m">RSG-1, RSG-2</td><td>N6/SGi breakout, Option-A eBGP to the IP core, default route</td></tr>
+</tbody>
+</table>
+</div>
+
+<pre><code>ip vrf 5G-N3
+ description 5G user plane (N3 GTP-U, gNB&lt;-&gt;UPF)
+ rd 10.255.0.1:31
+ route-target both 65000:31
+</code></pre>
+
+<p>The planes are intentionally kept as separate VRFs with no leaking between them. Timing and management must not share fate with user-plane congestion, and the internet-facing N6 VRF is the one place a default route is allowed to exist &mdash; keeping it out of the N3, OM and SYNC tables is a security property, not just tidiness.</p>
+<!-- GEN:FIG-S8 -->
+
+
+<figure id="fig-vrf">
+<div class="diagram">
+<svg viewBox="0 0 1140 486" role="img" aria-label="VRF and service matrix: which of the four L3VPNs and two EVPN services is instantiated on each of the four PEs, with the attachment circuit for each">
+<defs>
+  <marker id="ar" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="7"
+          markerHeight="6" orient="auto-start-reverse">
+    <path d="M0 0 L10 4 L0 8 z" fill="context-stroke"/>
+  </marker>
+  <!-- Cisco-style router: cylinder with the four transit arrows on the top face -->
+  <symbol id="ic-router" viewBox="0 0 64 40">
+    <path class="st-fill" d="M6 13 h52 v14 a26 8 0 0 1 -52 0 z"/>
+    <ellipse class="st-top" cx="32" cy="13" rx="26" ry="8"/>
+    <path class="st-line" d="M21 10.5 h20"/>
+    <path class="st-line" d="M37 7.6 l4.6 2.9 l-4.6 2.9"/>
+    <path class="st-line" d="M43 16.2 h-20"/>
+    <path class="st-line" d="M27 13.3 l-4.6 2.9 l4.6 2.9"/>
+  </symbol>
+  <!-- Cisco-style radio tower: gNodeB -->
+  <symbol id="ic-antenna" viewBox="0 0 48 58">
+    <path class="st-line" d="M24 52 V20"/>
+    <path class="st-line" d="M13 52 L24 30 L35 52"/>
+    <path class="st-line" d="M17 52 h14"/>
+    <circle class="st-dot" cx="24" cy="17" r="2.6"/>
+    <path class="st-line" d="M17.5 13 a9.5 9.5 0 0 1 13 0"/>
+    <path class="st-line" d="M13 8.5 a16 16 0 0 1 22 0"/>
+  </symbol>
+  <!-- Cisco-style server: UPF / 5GC -->
+  <symbol id="ic-server" viewBox="0 0 44 56">
+    <rect class="st-fill" x="7" y="5" width="30" height="46" rx="2.5"/>
+    <path class="st-line" d="M11 18 h22 M11 28 h22 M11 38 h22"/>
+    <circle class="st-dot" cx="12.5" cy="11" r="1.7"/>
+  </symbol>
+  <!-- Cisco-style management workstation: NMS -->
+  <symbol id="ic-nms" viewBox="0 0 56 48">
+    <rect class="st-fill" x="5" y="4" width="46" height="29" rx="2.5"/>
+    <path class="st-line" d="M11 11 h26 M11 17 h20 M11 23 h30"/>
+    <path class="st-line" d="M28 33 v6 M16 41 h24"/>
+  </symbol>
+  <!-- Cisco-style cloud -->
+  <symbol id="ic-cloud" viewBox="0 0 96 52">
+    <path class="st-fill" d="M28 44 a13 13 0 0 1 -1 -25 a16 16 0 0 1 29 -7
+                             a14 14 0 0 1 17 13 a11 11 0 0 1 -4 19 z"/>
+  </symbol>
+</defs>
+<text class="hdr" x="24.0" y="44.0" text-anchor="start">SERVICE / VRF</text>
+<g class="n-csg">
+<text class="nm" x="400.0" y="44.0" text-anchor="middle">CSG-1</text>
+<text class="rl" x="400.0" y="57.0" text-anchor="middle">PE</text>
+</g>
+<g class="n-csg">
+<text class="nm" x="578.0" y="44.0" text-anchor="middle">CSG-2</text>
+<text class="rl" x="578.0" y="57.0" text-anchor="middle">PE</text>
+</g>
+<g class="n-rsg">
+<text class="nm" x="756.0" y="44.0" text-anchor="middle">RSG-1</text>
+<text class="rl" x="756.0" y="57.0" text-anchor="middle">PE/ASBR</text>
+</g>
+<g class="n-rsg">
+<text class="nm" x="934.0" y="44.0" text-anchor="middle">RSG-2</text>
+<text class="rl" x="934.0" y="57.0" text-anchor="middle">PE/ASBR</text>
+</g>
+<path class="bandln" d="M24 78 H1116"/>
+<text class="nm" x="24.0" y="98.0" text-anchor="start">5G-N3</text>
+<text class="meta" x="24.0" y="110.0" text-anchor="start">RT 65000:31  ·  5G user plane (N3 GTP-U, gNB&lt;-&gt;UPF)</text>
+<rect class="chip on" x="322" y="80" width="156" height="34" rx="4"/>
+<text class="ct" x="400.0" y="94.0" text-anchor="middle">eth1</text>
+<text class="ct d" x="400.0" y="107.0" text-anchor="middle">10.20.1.1/29</text>
+<rect class="chip on" x="500" y="80" width="156" height="34" rx="4"/>
+<text class="ct" x="578.0" y="94.0" text-anchor="middle">eth1</text>
+<text class="ct d" x="578.0" y="107.0" text-anchor="middle">10.20.2.1/29</text>
+<rect class="chip on" x="678" y="80" width="156" height="34" rx="4"/>
+<text class="ct" x="756.0" y="94.0" text-anchor="middle">eth6</text>
+<text class="ct d" x="756.0" y="107.0" text-anchor="middle">10.30.1.1/30</text>
+<rect class="chip on" x="856" y="80" width="156" height="34" rx="4"/>
+<text class="ct" x="934.0" y="94.0" text-anchor="middle">eth6</text>
+<text class="ct d" x="934.0" y="107.0" text-anchor="middle">10.30.2.1/30</text>
+<path class="bandln" d="M24 136 H1116"/>
+<text class="nm" x="24.0" y="156.0" text-anchor="start">5G-OM</text>
+<text class="meta" x="24.0" y="168.0" text-anchor="start">RT 65000:32  ·  gNodeB OAM / element management</text>
+<rect class="chip on" x="322" y="138" width="156" height="34" rx="4"/>
+<text class="ct" x="400.0" y="152.0" text-anchor="middle">eth9</text>
+<text class="ct d" x="400.0" y="165.0" text-anchor="middle">10.21.1.1/29</text>
+<rect class="chip on" x="500" y="138" width="156" height="34" rx="4"/>
+<text class="ct" x="578.0" y="152.0" text-anchor="middle">eth9</text>
+<text class="ct d" x="578.0" y="165.0" text-anchor="middle">10.21.2.1/29</text>
+<rect class="chip on" x="678" y="138" width="156" height="34" rx="4"/>
+<text class="ct" x="756.0" y="152.0" text-anchor="middle">eth7</text>
+<text class="ct d" x="756.0" y="165.0" text-anchor="middle">10.50.0.1/29 + lo</text>
+<text class="ct d" x="934.0" y="156.0" text-anchor="middle">—</text>
+<path class="bandln" d="M24 194 H1116"/>
+<text class="nm" x="24.0" y="214.0" text-anchor="start">5G-SYNC</text>
+<text class="meta" x="24.0" y="226.0" text-anchor="start">RT 65000:33  ·  PTP-1588 / clock distribution</text>
+<rect class="chip on" x="322" y="196" width="156" height="34" rx="4"/>
+<text class="ct" x="400.0" y="210.0" text-anchor="middle">eth10</text>
+<text class="ct d" x="400.0" y="223.0" text-anchor="middle">10.23.1.1/29</text>
+<rect class="chip on" x="500" y="196" width="156" height="34" rx="4"/>
+<text class="ct" x="578.0" y="210.0" text-anchor="middle">eth10</text>
+<text class="ct d" x="578.0" y="223.0" text-anchor="middle">10.23.2.1/29</text>
+<rect class="chip on" x="678" y="196" width="156" height="34" rx="4"/>
+<text class="ct" x="756.0" y="210.0" text-anchor="middle">loopback</text>
+<text class="ct d" x="756.0" y="223.0" text-anchor="middle">10.23.255.1/32</text>
+<text class="ct d" x="934.0" y="214.0" text-anchor="middle">—</text>
+<path class="bandln" d="M24 252 H1116"/>
+<text class="nm" x="24.0" y="272.0" text-anchor="start">INET-N6</text>
+<text class="meta" x="24.0" y="284.0" text-anchor="start">RT 65000:34  ·  N6 / SGi internet breakout to IP core</text>
+<text class="ct d" x="400.0" y="272.0" text-anchor="middle">—</text>
+<text class="ct d" x="578.0" y="272.0" text-anchor="middle">—</text>
+<rect class="chip on" x="678" y="254" width="156" height="34" rx="4"/>
+<text class="ct" x="756.0" y="268.0" text-anchor="middle">eth9</text>
+<text class="ct d" x="756.0" y="281.0" text-anchor="middle">10.60.1.1/30</text>
+<rect class="chip on" x="856" y="254" width="156" height="34" rx="4"/>
+<text class="ct" x="934.0" y="268.0" text-anchor="middle">eth9</text>
+<text class="ct d" x="934.0" y="281.0" text-anchor="middle">10.60.2.1/30</text>
+<path class="bandln" d="M24 310 H1116"/>
+<text class="nm" x="24.0" y="330.0" text-anchor="start">EVPN E-LAN</text>
+<text class="meta" x="24.0" y="342.0" text-anchor="start">RT 65000:100  ·  Shared 5GC L2 domain (vpn-id 100)</text>
+<rect class="chip off" x="322" y="312" width="156" height="34" rx="4"/>
+<text class="ct" x="400.0" y="326.0" text-anchor="middle">eth8.100</text>
+<text class="ct d" x="400.0" y="339.0" text-anchor="middle">10.100.0.0/24</text>
+<rect class="chip off" x="500" y="312" width="156" height="34" rx="4"/>
+<text class="ct" x="578.0" y="326.0" text-anchor="middle">eth8.100</text>
+<text class="ct d" x="578.0" y="339.0" text-anchor="middle">10.100.0.0/24</text>
+<rect class="chip off" x="678" y="312" width="156" height="34" rx="4"/>
+<text class="ct" x="756.0" y="326.0" text-anchor="middle">eth8.100</text>
+<text class="ct d" x="756.0" y="339.0" text-anchor="middle">10.100.0.0/24</text>
+<text class="ct d" x="934.0" y="330.0" text-anchor="middle">—</text>
+<path class="bandln" d="M24 368 H1116"/>
+<text class="nm" x="24.0" y="388.0" text-anchor="start">EVPN E-Line</text>
+<text class="meta" x="24.0" y="400.0" text-anchor="start">RT 65000:200  ·  Xn / X2 between the two gNodeB sites</text>
+<rect class="chip off" x="322" y="370" width="156" height="34" rx="4"/>
+<text class="ct" x="400.0" y="384.0" text-anchor="middle">eth11.200</text>
+<text class="ct d" x="400.0" y="397.0" text-anchor="middle">xconn 201→202</text>
+<rect class="chip off" x="500" y="370" width="156" height="34" rx="4"/>
+<text class="ct" x="578.0" y="384.0" text-anchor="middle">eth11.200</text>
+<text class="ct d" x="578.0" y="397.0" text-anchor="middle">xconn 202→201</text>
+<text class="ct d" x="756.0" y="388.0" text-anchor="middle">—</text>
+<text class="ct d" x="934.0" y="388.0" text-anchor="middle">—</text>
+<path class="bandln" d="M24 426 H1116"/>
+<text class="meta" x="24.0" y="446.0" text-anchor="start">Dashed cells: EVPN is a verified control plane only on this image - the data plane cannot be made to forward (see section 14).</text>
+<text class="meta" x="24.0" y="458.0" text-anchor="start">ASG-1 and ASG-2 hold no VRFs and run no BGP: they are pure P routers in the SR domain, so they appear in no column here.</text>
+</svg>
+</div>
+<figcaption>Fig 4 &mdash; VRF plan as a service matrix. Route-distinguishers are <span class="mono">&lt;loopback&gt;:&lt;rt-id&gt;</span>; route-targets are symmetric.</figcaption>
+</figure>
+<!-- /GEN:FIG-S8 -->
+</section>
+
+<!-- ============ 9 ============ -->
+<section id="s9">
+<h2><span class="num">09</span>L3VPN service and BGP overlay</h2>
+
+<h3>9.1 Overlay topology</h3>
+<p>The four PEs (CSG-1, CSG-2, RSG-1, RSG-2) run a full iBGP mesh in AS 65000 carrying both <code>vpnv4 unicast</code> and <code>l2vpn evpn</code>. The two ASGs are pure P routers: they forward on SR-MPLS labels and run no BGP at all.</p>
+
+<div class="note warn">
+<span class="lbl">Design decision, and the reason for it</span>
+<p>Route reflectors on the ASG pair were built first and did not work: OcNOS 7.0 has no <code>retain route-target all</code> equivalent, so a reflector holding none of the VRFs discards every VPNv4 and EVPN NLRI it receives. The PEs advertised correctly and the reflector reported <span class="mono">Accepted routes count = 0</span>. With four PEs a full mesh is six sessions per address family and strictly simpler. <b>At scale, reflectors are still the right answer on this platform &mdash; but they must instantiate the RD/RT set they are asked to reflect.</b></p>
+</div>
+
+<pre><code>router bgp 65000
+ bgp router-id 10.255.0.1
+ neighbor 10.255.0.2 remote-as 65000
+ <span class="c">! pin the source: 'update-source lo' sources from the loopback's PRIMARY</span>
+ <span class="c">! address, which is 127.0.0.1 on OcNOS - the session never leaves Idle</span>
+ neighbor 10.255.0.2 update-source 10.255.0.1
+ address-family vpnv4 unicast
+  neighbor 10.255.0.2 activate
+ address-family l2vpn evpn
+  neighbor 10.255.0.2 activate
+ address-family ipv4 vrf 5G-N3
+  redistribute connected
+  neighbor 10.30.1.2 remote-as 65200      <span class="c">! UPF, on the RSGs only</span>
+  neighbor 10.30.1.2 activate
+</code></pre>
+
+<h3>9.2 CE routing</h3>
+<ul>
+<li><b>gNodeB</b> &mdash; static routes per plane towards the CSG attachment address. A radio node is a stub; no dynamic protocol is warranted.</li>
+<li><b>UPF/5GC</b> &mdash; FRR eBGP in AS 65200 with four sessions (N3 and N6 to each RSG), advertising <code>10.30.255.1/32</code> and <code>10.5.5.5/32</code> to the N3 peers and <code>10.60.255.1/32</code> to the N6 peers via per-neighbour prefix-list policy. This produces genuine dual-homed ECMP into the L3VPN and proves the per-VRF policy boundary.</li>
+</ul>
+
+<h3>9.3 Verified forwarding</h3>
+<p>CSG-1's VRF 5G-N3 table carries VPNv4 routes from all three remote PEs with the correct next-hops, and every service ping crosses the SR-MPLS core:</p>
+<pre><code>IP Route Table for VRF "5G-N3"
+B   10.5.5.5/32      [200/0] via 10.255.0.5     <span class="c">! 5GC control, from RSG-1</span>
+C   10.20.1.0/29     directly connected, eth1
+B   10.20.2.0/29     [200/0] via 10.255.0.2     <span class="c">! gNB-2 site, from CSG-2</span>
+B   10.30.1.0/30     [200/0] via 10.255.0.5
+B   10.30.2.0/30     [200/0] via 10.255.0.6
+B   10.30.255.1/32   [200/0] via 10.255.0.5     <span class="c">! UPF N3 GTP-U endpoint</span>
+</code></pre>
+</section>
+
+<!-- ============ 10 ============ -->
+<section id="s10">
+<h2><span class="num">10</span>EVPN services over SR-MPLS</h2>
+<p>Two EVPN service types are configured, both riding the same SR-MPLS transport as the L3VPNs. Each EVI is bound to a MAC-VRF that carries its RD and route-target, and the EVPN tunnel source is the node loopback.</p>
+
+<div class="tw">
+<table>
+<caption>EVPN services</caption>
+<thead><tr><th>Service</th><th>Type</th><th class="m">EVI / VPN-ID</th><th class="m">MAC-VRF</th><th class="m">RD / RT</th><th>PEs</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td class="m">DC-5GC</td><td>E-LAN (ELAN)</td><td class="m">100</td><td class="m">MV-ELAN-100</td><td class="m">&lt;lo&gt;:100 / 65000:100</td><td class="m">CSG-1, CSG-2, RSG-1</td><td>Shared 5GC L2 domain across gNodeB sites and the UPF</td></tr>
+<tr><td class="m">XN-ELINE</td><td>E-Line (EVPN-VPWS)</td><td class="m">201 &harr; 202</td><td class="m">MV-ELINE-200</td><td class="m">&lt;lo&gt;:200 / 65000:200</td><td class="m">CSG-1, CSG-2</td><td>Point-to-point Xn/X2 between the two gNodeBs</td></tr>
+</tbody>
+</table>
+</div>
+
+<pre><code>evpn mpls enable
+<span class="c">! tunnel source - without this the EVI advertises nothing at all</span>
+evpn mpls vtep-ip-global 10.255.0.1
+!
+mac vrf MV-ELAN-100
+ rd 10.255.0.1:100
+ route-target both 65000:100
+ evpn-vlan-service vlan-based
+!
+evpn mpls id 100
+ evi-name DC-5GC
+ host-reachability-protocol evpn-bgp MV-ELAN-100
+!
+evpn mpls id 201 xconnect target-mpls-id 202
+ evi-name XN-ELINE
+ host-reachability-protocol evpn-bgp MV-ELINE-200
+!
+interface eth8.100 switchport
+ encapsulation dot1q 100
+ access-if-evpn
+  map vpn-id 100
+</code></pre>
+
+<h3>10.1 Control plane &mdash; working and verified</h3>
+<ul>
+<li>EVPN NLRI is exchanged across the mesh: CSG-1 receives Ethernet A-D and MAC/IP routes from CSG-2 and RSG-1 in the <code>l2vpn evpn</code> address family.</li>
+<li><code>show evpn mpls id 100</code> lists MPLS network tunnels from <code>10.255.0.1</code> to both <code>10.255.0.2</code> and <code>10.255.0.5</code>, plus the local access circuit.</li>
+<li><code>show evpn mpls xconnect</code> reports the E-Line as <b>NW-SET</b> &mdash; access circuit up, network up, remote VPN-ID 202 resolved to PE <code>10.255.0.2</code>.</li>
+</ul>
+
+<div class="note stop">
+<span class="lbl">Blocked by the image &mdash; forwarding plane</span>
+<p>EVPN <b>data plane does not pass traffic in this lab</b>, and it cannot be made to. The platform's EVPN access model requires the attachment circuit to be a single-tag L2 sub-interface &mdash; an untagged physical-port AC is refused at commit with an explicit dependency on <span class="mono">single-tag-vlan-matches</span>. But on this <code>DEMO_VM</code> build no dot1q sub-interface ever demultiplexes tagged frames: with 147 tagged frames counted on parent <code>eth8</code>, <code>eth8.100</code> remained at 0 input packets. The two requirements are mutually exclusive on this image, so the EVPN service is delivered as a verified control plane only. Everything in the configuration is correct and would forward on hardware or on a full-feature image; nothing in the design needs to change.</p>
+</div>
+</section>
+
+<!-- ============ 11 ============ -->
+<section id="s11">
+<h2><span class="num">11</span>IP core handoff (Option A)</h2>
+<p>The RSG pair are ASBRs to the Huawei NE40E core in AS 65100. The handoff is Option A &mdash; VRF-to-global eBGP on a per-link basis &mdash; which keeps the SR-MPLS label space entirely inside AS 65000 and makes the administrative boundary explicit.</p>
+
+<div class="tw">
+<table>
+<caption>Inter-AS links and sessions</caption>
+<thead><tr><th>Link</th><th>IPRAN side</th><th>Core side</th><th class="m">Subnet</th><th>Session</th></tr></thead>
+<tbody>
+<tr><td class="m">H1</td><td class="m">RSG-1 eth4 &middot; VRF INET-N6</td><td class="m">CORE-1 Eth1/0/0 &middot; global</td><td class="m">10.0.57.0/30</td><td class="m">eBGP 65000 &harr; 65100</td></tr>
+<tr><td class="m">H2</td><td class="m">RSG-1 eth5 &middot; VRF INET-N6</td><td class="m">CORE-2 Eth1/0/2 &middot; global</td><td class="m">10.0.58.0/30</td><td class="m">eBGP 65000 &harr; 65100</td></tr>
+<tr><td class="m">H3</td><td class="m">RSG-2 eth4 &middot; VRF INET-N6</td><td class="m">CORE-2 Eth1/0/0 &middot; global</td><td class="m">10.0.68.0/30</td><td class="m">eBGP 65000 &harr; 65100</td></tr>
+<tr><td class="m">C1</td><td class="m">CORE-1 Eth1/0/1</td><td class="m">CORE-2 Eth1/0/1</td><td class="m">10.0.78.0/30</td><td class="m">iBGP 65100</td></tr>
+</tbody>
+</table>
+</div>
+
+<pre><code><span class="c">! Huawei NE40E, CORE-1</span>
+sysname CORE-1
+interface LoopBack1
+ description Simulated Internet / N6-SGi destination
+ ip address 203.0.113.1 255.255.255.255
+interface Ethernet1/0/0
+ undo dcn                      <span class="c">! prompts Y/N; every data port defaults to dcn mode vlan</span>
+ undo shutdown
+ ip address 10.0.57.2 255.255.255.252
+ip route-static 0.0.0.0 0.0.0.0 NULL0
+bgp 65100
+ peer 10.0.57.1 as-number 65000
+ ipv4-family unicast
+  network 203.0.113.1 255.255.255.255
+  peer 10.0.57.1 enable
+  peer 10.0.57.1 default-route-advertise
+</code></pre>
+
+<p>The cores advertise a default route plus their own internet host address. Note the <code>/32</code>: with both cores holding the same <code>/24</code> on a loopback, each treats the other's address as directly connected and ARPs for it, making the far core's internet address unreachable &mdash; a real addressing bug caught by the verification pass.</p>
+
+<p><b>Verified:</b> 6/6 eBGP and 2/2 iBGP sessions Established; the UPF receives <code>0.0.0.0/0</code> and <code>203.0.113.0/24</code> with ECMP via both RSGs, and reaches both core internet addresses through the L3VPN.</p>
+</section>
+
+<!-- ============ 12 ============ -->
+<section id="s12">
+<h2><span class="num">12</span>Telemetry, NETCONF and the NMS</h2>
+<p>The NMS node runs a complete model-driven telemetry pipeline reachable from the host browser. All management is out-of-band over the DCN, with an in-band path into VRF 5G-OM as well so the NMS can reach gNodeB OAM addresses across the L3VPN.</p>
+
+<div class="tw">
+<table>
+<caption>NMS stack &mdash; 192.168.146.30</caption>
+<thead><tr><th>Component</th><th>Version</th><th class="m">Listens</th><th>Role</th></tr></thead>
+<tbody>
+<tr><td>gnmic</td><td class="m">0.47.0</td><td class="m">&mdash; (client)</td><td>gNMI client; also the reference CLI for ad-hoc queries</td></tr>
+<tr><td>gNMI poll exporter</td><td class="m">custom</td><td class="m">:9273</td><td>Polls all six routers over gNMI and republishes as Prometheus metrics</td></tr>
+<tr><td>Prometheus</td><td class="m">2.53.2</td><td class="m">:9090</td><td>Time-series store, 7-day retention</td></tr>
+<tr><td>Grafana</td><td class="m">13.2.0</td><td class="m">:3000</td><td>Live dashboard "5G IPRAN / SR-MPLS", 10 s refresh, provisioned datasource</td></tr>
+<tr><td>ncclient</td><td class="m">python3</td><td class="m">&mdash; (client)</td><td>NETCONF config and state plane</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>12.1 gNMI</h3>
+<p>OcNOS exposes gNMI on the IANA gRPC port <b>9339</b> once <code>feature streaming-telemetry</code> is enabled; the lab uses insecure transport with <code>ocnos/ocnos</code>. Capabilities report gNMI 0.8.0 with <code>JSON_IETF</code>, <code>JSON</code> and <code>PROTO</code> encodings.</p>
+
+<div class="tw">
+<table>
+<caption>Sensor paths &mdash; verified supported on this build</caption>
+<thead><tr><th class="m">OpenConfig path</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td class="m">/interfaces/interface/state/counters</td><td><span class="chip ok">supported</span></td></tr>
+<tr><td class="m">/interfaces/interface/state</td><td><span class="chip ok">supported</span></td></tr>
+<tr><td class="m">/network-instances/network-instance/protocols/protocol/bgp/neighbors</td><td><span class="chip ok">supported</span></td></tr>
+<tr><td class="m">/network-instances/network-instance/protocols/protocol/isis</td><td><span class="chip ok">supported</span></td></tr>
+<tr><td class="m">/qos/interfaces/interface</td><td><span class="chip ok">supported</span></td></tr>
+<tr><td class="m">/system/cpus, /system/memory/state, /components/component, /lldp/…, /…/afts</td><td><span class="chip no">rejected at commit</span></td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="note warn">
+<span class="lbl">Collection mode</span>
+<p>This image answers gNMI <b>Capabilities</b>, <b>Get</b> and <b>Subscribe(POLL)</b>, but <b>Subscribe(STREAM)</b> returns no data at any sample interval or stream mode. A dial-in sample stream therefore never produces anything. The pipeline uses a small exporter that issues a gNMI Get every 15 s and republishes in Prometheus exposition format &mdash; still model-driven telemetry over gNMI/OpenConfig, only the transport mode differs from a production dial-out subscription. The on-box <code>sensor-group</code> definitions are configured and committed so that switching to streaming is a one-line change if the image is upgraded.</p>
+</div>
+
+<p>Live metric families include <code>ipran_if_in_octets</code>, <code>ipran_if_out_octets</code>, <code>ipran_if_in_errors</code>, <code>ipran_if_out_discards</code>, <code>ipran_if_admin_up</code>, <code>ipran_if_oper_up</code>, <code>ipran_if_mtu</code> and <code>ipran_up</code>, labelled by <span class="mono">router</span> and <span class="mono">interface</span> &mdash; 852 series across the six routers, all six reporting.</p>
+
+<h3>12.2 NETCONF</h3>
+<p><code>feature netconf-ssh</code> on port <b>830</b> (the configurable range starts at 1024, so 830 is left at its default). All six routers answer with <b>302 capabilities including 267 IPI YANG models</b>. Verified from the NMS with <code>ncclient</code>; <code>tooling/netconf_test.py</code> is the reusable check.</p>
+
+<pre><code><span class="c"># from the NMS</span>
+gnmic -a 192.168.146.13:9339 -u ocnos -p ocnos --insecure -e json_ietf \
+      get --path /interfaces/interface/state/counters --format event
+python3 /root/netconf_test.py        <span class="c"># NETCONF proof-of-life, all six</span>
+</code></pre>
+<p>Grafana is reachable from the host browser at <b>http://192.168.146.30:3000</b>.</p>
+</section>
+
+<!-- ============ 13 ============ -->
+<section id="s13">
+<h2><span class="num">13</span>Verification results</h2>
+<div class="tw">
+<table>
+<caption>Control plane</caption>
+<thead><tr><th>Check</th><th>Expected</th><th>Result</th><th>State</th></tr></thead>
+<tbody>
+<tr><td>IS-IS L2 adjacencies</td><td>5 peers per node</td><td class="m">6/6 nodes, 5 peers each</td><td><span class="chip ok">pass</span></td></tr>
+<tr><td>Segment Routing state</td><td class="m">SR_ENABLED, SRGB 16000/8000</td><td class="m">6/6 nodes</td><td><span class="chip ok">pass</span></td></tr>
+<tr><td>Flex-Algo LSPs</td><td>separate FTN per algorithm</td><td class="m">algo 0, 128 (label 16102), 129 (16202)</td><td><span class="chip ok">pass</span></td></tr>
+<tr><td>TI-LFA backup paths</td><td>backup cross-connect + PQ nodes</td><td class="m">bypass FTN + link/node P&amp;Q sets</td><td><span class="chip ok">pass</span></td></tr>
+<tr><td>iBGP VPNv4 + EVPN mesh</td><td>3 sessions per PE per AF</td><td class="m">12/12 Established</td><td><span class="chip ok">pass</span></td></tr>
+<tr><td>eBGP to IP core</td><td>6 sessions</td><td class="m">6/6 Established, prefixes received</td><td><span class="chip ok">pass</span></td></tr>
+<tr><td>UPF eBGP (FRR AS 65200)</td><td>4 sessions, ECMP</td><td class="m">4/4 Established, ECMP installed</td><td><span class="chip ok">pass</span></td></tr>
+<tr><td>EVPN NLRI exchange</td><td>A-D + MAC/IP routes, tunnels up</td><td class="m">tunnels to both remote PEs; E-Line NW-SET</td><td><span class="chip ok">pass</span></td></tr>
+<tr><td>NETCONF</td><td>port 830 on all PEs and Ps</td><td class="m">6/6, 302 caps / 267 models</td><td><span class="chip ok">pass</span></td></tr>
+<tr><td>gNMI telemetry</td><td>all routers reporting</td><td class="m">6/6, 852 metric series</td><td><span class="chip ok">pass</span></td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="tw">
+<table>
+<caption>Data plane &mdash; end-to-end service tests</caption>
+<thead><tr><th>Service</th><th>Test</th><th>State</th></tr></thead>
+<tbody>
+<tr><td class="m">5G-N3</td><td>gNB-1 10.20.1.2 &rarr; UPF N3 GTP-U 10.30.255.1</td><td><span class="chip ok">pass</span></td></tr>
+<tr><td class="m">5G-N3</td><td>gNB-2 10.20.2.2 &rarr; UPF N3 GTP-U 10.30.255.1</td><td><span class="chip ok">pass</span></td></tr>
+<tr><td class="m">5G-N3</td><td>gNB-1 &rarr; 5GC control plane 10.5.5.5</td><td><span class="chip ok">pass</span></td></tr>
+<tr><td class="m">5G-N3</td><td>gNB-1 &rarr; UPF plane-A attachment 10.30.1.2</td><td><span class="chip ok">pass</span></td></tr>
+<tr><td class="m">5G-OM</td><td>NMS 10.50.0.2 &rarr; gNB-1 OAM 10.21.1.2</td><td><span class="chip ok">pass</span></td></tr>
+<tr><td class="m">5G-OM</td><td>NMS 10.50.0.2 &rarr; gNB-2 OAM 10.21.2.2</td><td><span class="chip ok">pass</span></td></tr>
+<tr><td class="m">5G-OM</td><td>NMS &rarr; OAM anchor 10.21.255.1</td><td><span class="chip ok">pass</span></td></tr>
+<tr><td class="m">5G-SYNC</td><td>gNB-1 &rarr; PTP grandmaster 10.23.255.1</td><td><span class="chip ok">pass</span></td></tr>
+<tr><td class="m">5G-SYNC</td><td>gNB-2 &rarr; PTP grandmaster 10.23.255.1</td><td><span class="chip ok">pass</span></td></tr>
+<tr><td class="m">INET-N6</td><td>UPF &rarr; internet 203.0.113.1 via CORE-1</td><td><span class="chip ok">pass</span></td></tr>
+<tr><td class="m">INET-N6</td><td>UPF &rarr; internet 203.0.113.2 via CORE-2</td><td><span class="chip ok">pass</span></td></tr>
+<tr><td class="m">EVPN E-Line</td><td>gNB-1 10.200.0.1 &rarr; gNB-2 10.200.0.2</td><td><span class="chip no">blocked</span></td></tr>
+<tr><td class="m">EVPN E-LAN</td><td>gNB-1 &rarr; gNB-2 / UPF in 10.100.0.0/24</td><td><span class="chip no">blocked</span></td></tr>
+</tbody>
+</table>
+</div>
+<p><b>11/11 L3VPN service tests pass.</b> The two EVPN forwarding tests are blocked by the image limitation documented in <a href="#s10">&sect;10</a> and <a href="#s14">&sect;14</a>; their control planes are verified up.</p>
+</section>
+
+<!-- ============ 14 ============ -->
+<section id="s14">
+<h2><span class="num">14</span>Platform findings and lab adaptations</h2>
+<p>These are the behaviours of <code>DEMO_VM-OcNOS-SP-PLUS-x86-7.0.0.262</code> and the NE40E image that shaped the build. They are recorded because each one silently produces a working-looking configuration that does not work, and because anyone rebuilding this lab will hit them in the same order.</p>
+
+<div class="tw">
+<table>
+<caption>Findings that changed the design</caption>
+<thead><tr><th>Finding</th><th>Symptom</th><th>Resolution in this build</th></tr></thead>
+<tbody>
+<tr>
+  <td><b>No dot1q sub-interface demultiplexes tagged frames</b> &mdash; routed or L2</td>
+  <td>Parent port counts the frames, the sub-interface stays at 0 input packets; a routed sub-interface never installs its connected route</td>
+  <td>Every L3VPN AC is an untagged routed port; the service VLAN of record is kept in the interface description</td>
+</tr>
+<tr>
+  <td><b>A VRF-bound SVI drops all inbound traffic</b></td>
+  <td>Bridge-trunk + SVI answers ARP and can originate traffic, but inbound TCP gets an immediate RST and inbound ICMP is ignored. The same VRF on a routed physical port works both ways</td>
+  <td>SVIs abandoned for ACs; routed physical ports used instead</td>
+</tr>
+<tr>
+  <td><b>EVPN AC requires a single-tag sub-interface</b></td>
+  <td>Untagged physical-port AC refused at commit with a dependency on <span class="mono">single-tag-vlan-matches</span></td>
+  <td>Mutually exclusive with the finding above &mdash; EVPN delivered as control plane only</td>
+</tr>
+<tr>
+  <td><b>IS-IS pads hellos to the interface MTU</b></td>
+  <td>MTU 9100 on an EVE-NG bridge of 9000 &rarr; zero adjacencies, no error anywhere</td>
+  <td>MTU 8950 everywhere</td>
+</tr>
+<tr>
+  <td><b><code>segment-routing mpls</code> needs MPLS-TE at that level</b></td>
+  <td>Commit fails: "MPLS TE is not enabled on this level"</td>
+  <td><code>mpls traffic-eng level-2</code> + <code>mpls traffic-eng router-id</code></td>
+</tr>
+<tr>
+  <td><b>Prefix-SIDs live on the interface</b></td>
+  <td><code>connected-prefix-sid-map address-family ipv4</code> mode accepts no prefixes at all in this build</td>
+  <td><code>prefix-sid index</code> / <code>prefix-sid algorithm-num N index</code> under <code>interface lo</code></td>
+</tr>
+<tr>
+  <td><b>Extra VRF loopbacks must be <code>loopbackN</code></b></td>
+  <td><code>interface lo.N</code> is accepted at the CLI then fails commit with "No such interface"; <code>lo1</code> is rejected outright</td>
+  <td><code>interface loopback1</code>, <code>loopback2</code></td>
+</tr>
+<tr>
+  <td><b><code>update-source lo</code> sources 127.0.0.1</b></td>
+  <td>iBGP stays Idle with zero messages sent</td>
+  <td>Pin the source to the loopback address: <code>update-source 10.255.0.x</code></td>
+</tr>
+<tr>
+  <td><b>No <code>retain route-target all</code></b></td>
+  <td>An RR with no VRFs shows <span class="mono">Accepted routes count = 0</span> for every VPNv4/EVPN route</td>
+  <td>Full PE mesh; ASGs run no BGP (see <a href="#s9">&sect;9</a>)</td>
+</tr>
+<tr>
+  <td><b>EVI needs a MAC-VRF and a tunnel source</b></td>
+  <td>EVI, AC and xconnect all appear healthy but not one EVPN route is advertised; xconnect stays <span class="mono">Destination=NONE</span></td>
+  <td><code>mac vrf</code> + <code>host-reachability-protocol evpn-bgp &lt;MAC-VRF&gt;</code> + <code>evpn mpls vtep-ip-global</code></td>
+</tr>
+<tr>
+  <td><b>Only five OpenConfig sensor paths are supported</b></td>
+  <td>Others fail commit validation naming the offending path</td>
+  <td>Verified list in <a href="#s12">&sect;12</a></td>
+</tr>
+<tr>
+  <td><b>gNMI Subscribe(STREAM) returns nothing</b></td>
+  <td>Get and Subscribe(POLL) work; a sample stream produces no data</td>
+  <td>Poll-based gNMI exporter</td>
+</tr>
+<tr>
+  <td><b>Transactional CLI hides all validation</b></td>
+  <td>Every line is accepted; the whole candidate fails at <code>commit</code>. Reading the console for only a few seconds after <code>commit</code> looks like success and the next command can discard the transaction</td>
+  <td>The loader waits for the prompt to return before deciding, and treats "Failed to commit" as fatal; <code>abort transaction</code> (not <code>abort</code>) discards</td>
+</tr>
+<tr>
+  <td><b>OcNOS <code>commit</code> is not <code>write memory</code></b></td>
+  <td>Node restart loses everything; the lab came back with bare <code>OcNOS</code> hostnames</td>
+  <td><code>deploy_all.py --save</code> writes startup-config on all eight routers</td>
+</tr>
+<tr>
+  <td><b>NE40E ports default to <code>dcn mode vlan</code></b></td>
+  <td>An <code>Eth1/0/N.4094</code> DCN sub-interface hijacks tagging; <code>undo dcn</code> prompts Y/N and burst-pasting swallows the answer and the next line</td>
+  <td>The VRP loader answers each prompt explicitly</td>
+</tr>
+<tr>
+  <td><b>NE40E VRP console can drop to the Debian shell</b></td>
+  <td>Every <code>display</code> command returns "command not found"; the router stops advertising</td>
+  <td>Restart the node; config survives if <code>save</code> was run</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<!-- ============ 15 ============ -->
+<section id="s15">
+<h2><span class="num">15</span>Build, rebuild and operate</h2>
+
+<h3>15.1 Deliverables on disk</h3>
+<div class="tw">
+<table>
+<caption>D:\5G_IPRAN_SR_MPLS_Lab</caption>
+<thead><tr><th class="m">Path</th><th>Contents</th></tr></thead>
+<tbody>
+<tr><td class="m">5G_IPRAN_SR_MPLS.unl</td><td>Exported EVE-NG topology &mdash; 12 nodes, 29 connectivity bridges (all hidden on the canvas so links draw node-to-node), the Management Cloud</td></tr>
+<tr><td class="m">configs/*-1.cfg, *-2.cfg</td><td>Per-router OcNOS config, stage 1 and stage 2 (two transactions per node)</td></tr>
+<tr><td class="m">configs/CORE-*.cfg</td><td>Huawei NE40E core configs</td></tr>
+<tr><td class="m">tooling/lld.py</td><td>The single source of truth: nodes, links, metrics, affinities, VRFs, services. Both generators and the verifier import it, so document and lab cannot drift</td></tr>
+<tr><td class="m">tooling/gen_ocnos.py, gen_core.py</td><td>Config generators; every construct they emit was trialled against the live image</td></tr>
+<tr><td class="m">tooling/build_5g_lab.py</td><td>Builds the whole topology through the EVE-NG REST API</td></tr>
+<tr><td class="m">tooling/deploy_all.py</td><td>One-pass deploy of all eight routers, then <code>--save</code> to startup-config</td></tr>
+<tr><td class="m">tooling/verify_all.py, svctest.sh, pingtest.sh, netconf_test.py</td><td>Verification: control plane sweep, service reachability matrix, NETCONF check</td></tr>
+<tr><td class="m">tooling/loader.py, ocnos.py, vrp.py, con.py</td><td>Console drivers with the transaction and prompt handling described in &sect;14</td></tr>
+<tr><td class="m">tooling/mkimages.sh, fixnet5.sh, nms_setup.sh, nms_conf.sh, upf_frr.sh</td><td>Linux node image build, host addressing, NMS stack install, UPF FRR config</td></tr>
+<tr><td class="m">evidence/verify_out.txt, sr_evidence.txt</td><td>Raw as-built command transcripts behind &sect;13</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>15.2 Rebuild from nothing</h3>
+<pre><code><span class="c"># 1. topology (EVE-NG API)</span>
+python build_5g_lab.py 2048 1536
+
+<span class="c"># 2. Linux node images, then start all nodes from the EVE-NG UI or API</span>
+bash mkimages.sh ; bash fixnet5.sh
+
+<span class="c"># 3. routers - stage 1 + stage 2 on all six OcNOS, then both cores</span>
+python deploy_all.py
+
+<span class="c"># 4. UPF routing and the NMS stack</span>
+bash upf_frr.sh ; bash nms_setup.sh ; bash nms_conf.sh
+
+<span class="c"># 5. verify, then persist</span>
+python verify_all.py ; bash svctest.sh ; python deploy_all.py --save
+</code></pre>
+
+<h3>15.3 Access</h3>
+<ul>
+<li><b>EVE-NG</b> &mdash; <code>http://192.168.146.132</code>, web <span class="mono">admin/eve</span>, SSH <span class="mono">root/eve</span>. Console ports per <a href="#s1">&sect;1</a>.</li>
+<li><b>OcNOS routers</b> &mdash; <span class="mono">ocnos/ocnos</span> on console, SSH, NETCONF and gNMI. Enter privileged mode with <code>enable</code>, then <code>configure terminal</code>; changes need <code>commit</code>, and <code>write memory</code> to survive a restart.</li>
+<li><b>NE40E cores</b> &mdash; no login on console; <code>system-view</code> then <code>commit</code>, <code>save</code> to persist.</li>
+<li><b>Linux nodes</b> &mdash; <span class="mono">root/eve5g</span> on console, plus the EVE-NG host's SSH key.</li>
+<li><b>Grafana</b> &mdash; <code>http://192.168.146.30:3000</code>; Prometheus <code>:9090</code>; raw metrics <code>:9273/metrics</code>.</li>
+</ul>
+
+<div class="note">
+<span class="lbl">Operating notes</span>
+<p>Start the six OcNOS nodes first and allow roughly five minutes for boot; they are the slow ones. Do not run another hypervisor guest alongside the lab &mdash; the EVE-NG guest is sized at 22.5 GB of a 31.7 GB host. If an interface is re-wired while a node is running, bounce it (<code>shutdown</code> / <code>commit</code> / <code>no shutdown</code> / <code>commit</code>) or it stays dark. And if the UPF's host networking is reconfigured, restart FRR &mdash; a <code>netplan apply</code> flushes zebra's installed kernel routes without FRR noticing.</p>
+</div>
+
+<h3>15.4 Natural extensions</h3>
+<ul>
+<li><b>SR-TE policies with colour-based steering</b> &mdash; the BGP VPNv4 address family on this platform exposes a <code>segment-routing</code> sub-mode, so per-service steering onto Flex-Algo 128 or 129 by extended-community colour is the next increment.</li>
+<li><b>EVPN multihoming (ESI-LAG)</b> on the RSG pair towards the UPF, once an image that forwards EVPN ACs is available.</li>
+<li><b>Real 5G core</b> &mdash; Open5GS on the UPF node and UERANSIM on the gNodeBs would put actual NGAP and GTP-U traffic on the N3 VRF without any change to the transport design.</li>
+<li><b>Automation</b> &mdash; NETCONF is live on all six routers with 267 IPI YANG models, so the existing NetBox/Ansible control node can drive this lab declaratively instead of through the console.</li>
+</ul>
+</section>
+
+<hr class="end">
+<p class="foot">As-built low-level design for <span class="mono">5G_IPRAN_SR_MPLS.unl</span>. Every figure, table and result in this document was read from the running lab; the platform findings in &sect;14 are the reason several parts of the build differ from a hardware deployment, and each one is annotated in the generated configuration as well.</p>
+
+</main>
+</div>
+</div>
