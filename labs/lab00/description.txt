@@ -35,17 +35,18 @@ Introduction and outcomes, a short concepts section, the build with on-screen ca
 
 Chapters
 00:00 Welcome
-00:15 What this series is
-00:51 The 5G backhaul scenario
-01:56 The topology
-02:46 Platforms and tools
-03:36 The design in numbers
-05:06 The twelve-video roadmap
-05:55 How every video is organised
-06:41 Two limits of this lab image
-07:32 Before Day 1
+00:16 What this series is
+00:57 The 5G backhaul scenario
+02:10 The topology
+03:01 Platforms and tools
+03:52 The design in numbers
+05:24 The twelve-video roadmap
+06:19 How every video is organised
+07:04 Two limits of this lab image
+07:56 Before Day 1
 
-Series playlist: (add the playlist link after creating it)
+Series playlist: https://www.youtube.com/playlist?list=PLZtTp5hBoQfQ
+Configs, command packs and as-built files: https://github.com/EnamAhmed6339/5g-ipran-srmpls-lab
 Channel: https://www.youtube.com/@ThePacketPathWithPartha
 Subscribe: https://www.youtube.com/@ThePacketPathWithPartha?sub_confirmation=1
 Facebook page: https://www.facebook.com/ThePacketPathWithPartha

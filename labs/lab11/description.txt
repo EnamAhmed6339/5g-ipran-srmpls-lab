@@ -59,19 +59,19 @@ Common problems
 
 Chapters
 00:00 Introduction and outcomes
-00:51 Where the lab stands
-01:34 Concepts you need
-02:36 What you will see on screen
-03:22 How to follow along
-04:01 CSG-1: Pre-check and telemetry limits
-05:48 CSG-2: Config: limits, gNMI server, commit, save
-07:06 ASG-1: Config: limits, gNMI server, commit, save
-08:29 ASG-2: Config: limits, gNMI server, commit, save
-09:49 RSG-1: Config: limits, gNMI server, commit, save
-11:09 RSG-2: Config: limits, gNMI server, commit, save
-12:32 NMS: Toolchain notes and variables G, R1, R2, P
-22:28 Proof: what good looks like
-23:30 Recap and check
+00:56 Where the lab stands
+01:42 Concepts you need
+02:45 What you will see on screen
+03:31 How to follow along
+04:09 CSG-1: Pre-check and telemetry limits
+05:56 CSG-2: Config: limits, gNMI server, commit, save
+07:14 ASG-1: Config: limits, gNMI server, commit, save
+08:37 ASG-2: Config: limits, gNMI server, commit, save
+09:57 RSG-1: Config: limits, gNMI server, commit, save
+11:17 RSG-2: Config: limits, gNMI server, commit, save
+12:40 NMS: Toolchain notes and variables G, R1, R2, P
+22:36 Proof: what good looks like
+23:42 Recap and check
 
 Full command pack: (see the Command Pack on the channel's GitHub repository)
 Series playlist: (add the playlist link after creating it)

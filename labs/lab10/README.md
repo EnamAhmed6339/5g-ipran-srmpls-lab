@@ -1,5 +1,7 @@
 # Lab 10 - CE routing on the UPF
 
+Not published yet. The series playlist is [here](https://www.youtube.com/playlist?list=PLZtTp5hBoQfQ).
+
 Device configurations: [`build-steps/step10-ce/`](../../build-steps/step10-ce/)
 
 Command pack: [`commands.md`](commands.md)
@@ -11,16 +13,16 @@ In this lab we bring up four eBGP sessions between a Linux and FRR UPF and the t
 ## Chapters
 
 - 00:00 Introduction and outcomes
-- 00:53 Where the lab stands
-- 01:32 Concepts you need
-- 02:41 What you will see on screen
-- 03:24 How to follow along
-- 04:01 RSG-1: Pre-check and running config: no UPF neighbour yet
-- 05:53 RSG-2: Pre-check: vpnv4 summary and INET-N6 routes
-- 07:28 UPF-5GC: Loopback anchors and circuit address check
-- 11:03 RSG-1: Verify: VRF 5G-N3 and INET-N6 routes
-- 11:33 RSG-2: Verify: VRF 5G-N3 and INET-N6 routes
-- 12:03 UPF-5GC: Verify: BGP summary and BGP routes
-- 12:22 Proof: what good looks like
-- 13:18 Recap and check
+- 00:57 Where the lab stands
+- 01:41 Concepts you need
+- 02:56 What you will see on screen
+- 03:42 How to follow along
+- 04:22 RSG-1: Pre-check and running config: no UPF neighbour yet
+- 06:14 RSG-2: Pre-check: vpnv4 summary and INET-N6 routes
+- 07:49 UPF-5GC: Loopback anchors and circuit address check
+- 11:24 RSG-1: Verify: VRF 5G-N3 and INET-N6 routes
+- 11:54 RSG-2: Verify: VRF 5G-N3 and INET-N6 routes
+- 12:24 UPF-5GC: Verify: BGP summary and BGP routes
+- 12:43 Proof: what good looks like
+- 13:39 Recap and check
 

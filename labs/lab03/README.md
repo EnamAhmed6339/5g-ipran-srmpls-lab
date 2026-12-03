@@ -1,5 +1,7 @@
 # Lab 3 - SR-MPLS: SRGB, SRLB and prefix-SIDs
 
+Not published yet. The series playlist is [here](https://www.youtube.com/playlist?list=PLZtTp5hBoQfQ).
+
 Device configurations: [`build-steps/step03-srmpls/`](../../build-steps/step03-srmpls/)
 
 Command pack: [`commands.md`](commands.md)
@@ -11,22 +13,22 @@ In this lab we turn on SR-MPLS on all six OcNOS routers of the 5G IPRAN lab, usi
 ## Chapters
 
 - 00:00 Introduction and outcomes
-- 00:51 Where the lab stands
-- 01:39 Concepts you need
-- 02:52 What you will see on screen
-- 03:40 How to follow along
-- 04:24 CSG-1: Config: label blocks, IS-IS SR, prefix-SID 1
-- 06:58 CSG-2: Config: label blocks, IS-IS SR, prefix-SID 2
-- 09:58 ASG-1: Config: label blocks, IS-IS SR, prefix-SID 3
-- 13:31 ASG-2: Config: label blocks, IS-IS SR, prefix-SID 4
-- 16:54 RSG-1: Config: label blocks, IS-IS SR, prefix-SID 5
-- 20:10 RSG-2: Config: label blocks, IS-IS SR, prefix-SID 6
-- 23:52 CSG-1: Ping ASG-2 loopback 10.255.0.4
-- 24:12 CSG-2: Ping ASG-1 loopback 10.255.0.3
-- 24:32 ASG-1: Ping CSG-2 loopback 10.255.0.2
-- 24:52 ASG-2: Ping CSG-1 loopback 10.255.0.1
-- 25:12 RSG-1: Ping CSG-1 loopback 10.255.0.1
-- 25:32 RSG-2: Ping CSG-1 loopback 10.255.0.1
-- 25:51 Proof: what good looks like
-- 26:59 Recap and check
+- 00:55 Where the lab stands
+- 01:46 Concepts you need
+- 03:05 What you will see on screen
+- 03:58 How to follow along
+- 04:45 CSG-1: Config: label blocks, IS-IS SR, prefix-SID 1
+- 07:19 CSG-2: Config: label blocks, IS-IS SR, prefix-SID 2
+- 10:19 ASG-1: Config: label blocks, IS-IS SR, prefix-SID 3
+- 13:52 ASG-2: Config: label blocks, IS-IS SR, prefix-SID 4
+- 17:15 RSG-1: Config: label blocks, IS-IS SR, prefix-SID 5
+- 20:31 RSG-2: Config: label blocks, IS-IS SR, prefix-SID 6
+- 24:13 CSG-1: Ping ASG-2 loopback 10.255.0.4
+- 24:33 CSG-2: Ping ASG-1 loopback 10.255.0.3
+- 24:53 ASG-1: Ping CSG-2 loopback 10.255.0.2
+- 25:13 ASG-2: Ping CSG-1 loopback 10.255.0.1
+- 25:33 RSG-1: Ping CSG-1 loopback 10.255.0.1
+- 25:53 RSG-2: Ping CSG-1 loopback 10.255.0.1
+- 26:12 Proof: what good looks like
+- 27:25 Recap and check
 
