@@ -78,8 +78,11 @@ Chapters
 16:12 Proof: what good looks like
 17:21 Recap and check
 
-Full command pack: (see the Command Pack on the channel's GitHub repository)
-Series playlist: (add the playlist link after creating it)
+Full command pack: https://github.com/EnamAhmed6339/5g-ipran-srmpls-lab/blob/main/labs/lab02/commands.md
+Series playlist: https://www.youtube.com/playlist?list=PLZtTp5hBoQfQ
+Configs, command packs and as-built files: https://github.com/EnamAhmed6339/5g-ipran-srmpls-lab
+Lab 0 (series introduction): https://www.youtube.com/watch?v=zx4V0rxgYEk
+Lab 1 (interfaces and addressing): https://www.youtube.com/watch?v=X0VXHlVqiZ8
 
 Channel: https://www.youtube.com/@ThePacketPathWithPartha
 Subscribe: https://www.youtube.com/@ThePacketPathWithPartha?sub_confirmation=1

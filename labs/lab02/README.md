@@ -1,6 +1,6 @@
 # Lab 2 - IS-IS Level-2 underlay
 
-Not published yet. The series playlist is [here](https://www.youtube.com/playlist?list=PLZtTp5hBoQfQ).
+▶ **[Watch Lab 2](https://www.youtube.com/watch?v=xULySaCHxJU)**  ·  [Full playlist](https://www.youtube.com/playlist?list=PLZtTp5hBoQfQ)
 
 Device configurations: [`build-steps/step02-isis/`](../../build-steps/step02-isis/)
 
