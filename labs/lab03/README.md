@@ -1,6 +1,6 @@
 # Lab 3 - SR-MPLS: SRGB, SRLB and prefix-SIDs
 
-Not published yet. The series playlist is [here](https://www.youtube.com/playlist?list=PLZtTp5hBoQfQ).
+▶ **[Watch Lab 3](https://www.youtube.com/watch?v=-Pctyv7gvCc)**  ·  [Full playlist](https://www.youtube.com/playlist?list=PLZtTp5hBoQfQ)
 
 Device configurations: [`build-steps/step03-srmpls/`](../../build-steps/step03-srmpls/)
 
