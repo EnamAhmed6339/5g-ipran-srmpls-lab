@@ -1,6 +1,6 @@
 # Lab 4 - TI-LFA fast reroute
 
-Not published yet. The series playlist is [here](https://www.youtube.com/playlist?list=PLZtTp5hBoQfQ).
+▶ **[Watch Lab 4](https://www.youtube.com/watch?v=jpT2C5OTj6Q)**  ·  [Full playlist](https://www.youtube.com/playlist?list=PLZtTp5hBoQfQ)
 
 Device configurations: [`build-steps/step04-tilfa/`](../../build-steps/step04-tilfa/)
 
@@ -8,7 +8,6 @@ Command pack: [`commands.md`](commands.md)
 
 ## What this lab does
 
-```
 TI-LFA fast reroute on six OcNOS routers: every prefix gets a backup path computed before a link fails. We type three IS-IS lines on each router and prove the result in the FTN table.
 
 ## Chapters
