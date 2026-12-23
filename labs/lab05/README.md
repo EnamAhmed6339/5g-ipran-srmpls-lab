@@ -1,6 +1,6 @@
 # Lab 5 - Flex-Algo 128 and 129
 
-Not published yet. The series playlist is [here](https://www.youtube.com/playlist?list=PLZtTp5hBoQfQ).
+▶ **[Watch Lab 5](https://www.youtube.com/watch?v=MDI4zfpUDPk)**  ·  [Full playlist](https://www.youtube.com/playlist?list=PLZtTp5hBoQfQ)
 
 Device configurations: [`build-steps/step05-flexalgo/`](../../build-steps/step05-flexalgo/)
 

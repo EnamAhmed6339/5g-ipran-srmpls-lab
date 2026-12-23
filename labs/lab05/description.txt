@@ -67,11 +67,17 @@ Chapters
 22:14 Proof: what good looks like
 23:26 Recap and check
 
-Full command pack: (see the Command Pack on the channel's GitHub repository)
-Series playlist: (add the playlist link after creating it)
+Full command pack: https://github.com/EnamAhmed6339/5g-ipran-srmpls-lab/blob/main/labs/lab05/commands.md
+Series playlist: https://www.youtube.com/playlist?list=PLZtTp5hBoQfQ
+Configs, command packs and as-built files: https://github.com/EnamAhmed6339/5g-ipran-srmpls-lab
+Lab 0 (series introduction): https://www.youtube.com/watch?v=zx4V0rxgYEk
+Lab 1 (interfaces and addressing): https://www.youtube.com/watch?v=X0VXHlVqiZ8
+Lab 2 (IS-IS Level-2): https://www.youtube.com/watch?v=xULySaCHxJU
+Lab 3 (SR-MPLS): https://www.youtube.com/watch?v=-Pctyv7gvCc
+Lab 4 (TI-LFA fast reroute): https://www.youtube.com/watch?v=jpT2C5OTj6Q
 
 Channel: https://www.youtube.com/@ThePacketPathWithPartha
 Subscribe: https://www.youtube.com/@ThePacketPathWithPartha?sub_confirmation=1
 Facebook: https://www.facebook.com/ThePacketPathWithPartha
 
-#FlexAlgo #SRMPLS #OcNOS
+#FlexAlgo #SRMPLS #5G #IPRAN #SegmentRouting #OcNOS
