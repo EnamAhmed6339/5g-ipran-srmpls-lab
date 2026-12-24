@@ -1,6 +1,6 @@
 # Lab 6 - BGP overlay: VPNv4 and EVPN
 
-Not published yet. The series playlist is [here](https://www.youtube.com/playlist?list=PLZtTp5hBoQfQ).
+▶ **[Watch Lab 6](https://www.youtube.com/watch?v=Cf7vUND09pE)**  ·  [Full playlist](https://www.youtube.com/playlist?list=PLZtTp5hBoQfQ)
 
 Device configurations: [`build-steps/step06-bgp/`](../../build-steps/step06-bgp/)
 
@@ -8,7 +8,6 @@ Command pack: [`commands.md`](commands.md)
 
 ## What this lab does
 
-```
 In this lab we build the BGP overlay for the 5G IPRAN SR-MPLS network: an iBGP full mesh between the four PE routers, carrying both vpnv4 unicast and l2vpn evpn. The two transit routers stay free of BGP, and we prove it.
 
 ## Chapters
